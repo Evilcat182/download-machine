@@ -284,6 +284,7 @@ a { color: inherit; }
 }
 .scan-item.low-confidence { border-left: 3px solid var(--warn); }
 .scan-item.no-video { border-left: 3px solid var(--danger); }
+.scan-item.settling { opacity: .5; }
 .scan-item.organized { opacity: .6; border-color: color-mix(in srgb, var(--done) 45%, transparent); }
 .scan-item.has-error { border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
 

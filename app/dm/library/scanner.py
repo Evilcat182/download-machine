@@ -7,13 +7,12 @@ Event based, no polling and no scan button. The list is rebuilt when
   an extraction ends, a package is added or removed),
 - an organize job starts or ends.
 
-Every folder in the downloads folder is listed, except folders that are still
-being worked on:
-- JDownloader is still downloading or extracting into it,
-- it has unfinished downloads (*.part) in case JDownloader can't be asked,
-- something is still being written into it (a copy from another computer or
-  the shell): anything in it changed less than QUIET seconds ago. The list is
-  looked at again once it has been quiet that long.
+Every folder in the downloads folder is listed, except folders JDownloader is
+still downloading or extracting into, and folders with unfinished downloads
+(*.part) in case JDownloader can't be asked. JDownloader's finished folders
+show up right away. A folder that isn't in JDownloader's download list (copied
+in from another computer or the shell) may still be being written: it is
+listed greyed out as "settling" until nothing in it changed for QUIET seconds.
 
 A folder without a video file is listed as "no_video": it can't be organized,
 only deleted. Each other folder shows what its name says plus what its main
@@ -59,22 +58,26 @@ def _status_ok(status: str | None) -> bool:
     return bool(status) and (status == "Finished" or status.startswith("Extraction OK"))
 
 
-def _jd_busy(root: Path) -> set[Path]:
-    """Top-level folders JDownloader is still working on."""
-    active = set()
+def _jd_folders(root: Path) -> tuple[set[Path], set[Path]]:
+    """Top-level folders of JDownloader's download list: (still being worked
+    on, all of them). JDownloader's own folders need no quiet period."""
+    active, known = set(), set()
     try:
         packages = jd.packages({"status": True, "saveTo": True, "finished": True})
     except JdError:
-        return active
+        return active, known
     for pkg in packages:
         path = jd.to_host(pkg.get("saveTo"))
-        if not path or _status_ok(pkg.get("status")):
+        if not path:
             continue
         try:
-            active.add(root / Path(path).resolve().relative_to(root).parts[0])
+            top = root / Path(path).resolve().relative_to(root).parts[0]
         except (ValueError, IndexError):
-            pass
-    return active
+            continue
+        known.add(top)
+        if not _status_ok(pkg.get("status")):
+            active.add(top)
+    return active, known
 
 
 def _item(folder: Path, confidence: set) -> dict | None:
@@ -133,6 +136,20 @@ def _item(folder: Path, confidence: set) -> dict | None:
     }
 
 
+def _settling_item(folder: Path, ready_at: float) -> dict:
+    """A folder still being copied in: shown greyed out, nothing to do yet."""
+    size = 0
+    for dirpath, _dirs, filenames in os.walk(folder):
+        for name in filenames:
+            try:
+                size += os.lstat(os.path.join(dirpath, name)).st_size
+            except OSError:
+                pass
+    return {"path": str(folder), "name": folder.name, "type": None, "settling": True,
+            "ready_in": max(1, round(ready_at - time.time())), "files": [], "size": size,
+            "organizing": False}
+
+
 _FILE_FIELDS = ("title", "season", "episode", "episode_title", "screen_size", "video_codec",
                 "audio_codec", "audio_channels")
 
@@ -160,7 +177,7 @@ def build() -> list[dict]:
     root = Path(settings.get("downloads_path")).resolve()
     if not root.is_dir():
         return []
-    skip = _jd_busy(root)
+    skip, from_jd = _jd_folders(root)
     for key in organizer.DESTINATION.values():  # a library inside the downloads folder
         try:
             skip.add(root / Path(settings.get(key)).resolve().relative_to(root).parts[0])
@@ -173,10 +190,12 @@ def build() -> list[dict]:
         if not entry.is_dir() or entry in skip:
             continue
         try:
-            changed = _last_change(entry)
-            if now - changed < QUIET and not organizer.busy(entry):
-                settling.append(changed + QUIET)  # still being written
-                continue
+            if entry not in from_jd and not organizer.busy(entry):
+                changed = _last_change(entry)
+                if now - changed < QUIET:  # appeared from elsewhere and still being written
+                    settling.append(changed + QUIET)
+                    items.append(_settling_item(entry, changed + QUIET))
+                    continue
             item = _item(entry, confidence)
         except OSError:  # removed while looking at it
             continue
