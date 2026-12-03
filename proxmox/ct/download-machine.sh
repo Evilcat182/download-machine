@@ -7,9 +7,16 @@
 #
 # Run on the Proxmox VE host:
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Evilcat182/download-machine/main/proxmox/ct/download-machine.sh)"
+# From the dev branch:
+#   DM_BRANCH=dev bash -c "$(curl -fsSL https://raw.githubusercontent.com/Evilcat182/download-machine/dev/proxmox/ct/download-machine.sh)"
 
-# Where the engine fetches install/download-machine-install.sh from (and what `update` pulls)
-export COMMUNITY_SCRIPTS_URL="${COMMUNITY_SCRIPTS_URL:-https://raw.githubusercontent.com/Evilcat182/download-machine/main/proxmox}"
+# The branch to install (`update` later follows the branch that was installed).
+# Only exported variables reach the install through lxc-attach.
+export DM_REPO="${DM_REPO:-https://github.com/Evilcat182/download-machine.git}"
+export DM_BRANCH="${DM_BRANCH:-main}"
+
+# Where the engine fetches install/download-machine-install.sh from: the same branch
+export COMMUNITY_SCRIPTS_URL="${COMMUNITY_SCRIPTS_URL:-https://raw.githubusercontent.com/Evilcat182/download-machine/${DM_BRANCH}/proxmox}"
 _cs_boot="${COMMUNITY_SCRIPTS_CORE_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../core}/core/build.func"
 source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
 # Author: Evilcat182
@@ -29,10 +36,6 @@ var_tun="${var_tun:-yes}"   # gluetun needs /dev/net/tun
 # SMB shares are mounted in userspace (rclone/FUSE): NFS/CIFS kernel mounts are
 # impossible in an unprivileged LXC, whatever var_mount_fs allows
 var_fuse="${var_fuse:-yes}"
-
-# Only exported variables reach the install through lxc-attach
-export DM_REPO="${DM_REPO:-https://github.com/Evilcat182/download-machine.git}"
-export DM_BRANCH="${DM_BRANCH:-main}"
 
 # WireGuard runs fastest with the host's kernel module (gluetun falls back to
 # its slower userspace implementation without it). Only on the Proxmox host.
@@ -69,14 +72,17 @@ update_deb_based() {
 
   msg_info "Updating ${APP}"
   cd /opt/download-machine || exit 1
-  # fetch + reset instead of pull: also works when the history on GitHub was rewritten
-  $STD git fetch origin main
-  $STD git reset --hard origin/main
+  # The branch this LXC was installed from (main or dev); fetch + reset instead
+  # of pull also works when the history on GitHub was rewritten
+  BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
+  [[ -z "$BRANCH" || "$BRANCH" == "HEAD" ]] && BRANCH=main
+  $STD git fetch origin "$BRANCH"
+  $STD git reset --hard "origin/$BRANCH"
   $STD apt install -y libmediainfo0v5 nginx   # added in later versions
   $STD /opt/download-machine/venv/bin/pip install -q -r app/requirements.txt
   install -m 644 systemd/download-machine.service systemd/dm-share@.service /etc/systemd/system/
   systemctl daemon-reload
-  msg_ok "Updated ${APP} to $(git rev-parse --short HEAD)"
+  msg_ok "Updated ${APP} (${BRANCH}) to $(git rev-parse --short HEAD)"
 
   msg_info "Pulling container images"
   cd /opt/download-machine/app && $STD /opt/download-machine/venv/bin/python -c "from dm import stack; import sys; sys.exit(0 if stack.pull_images() else 1)"

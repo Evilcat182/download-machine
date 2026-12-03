@@ -25,7 +25,13 @@ Then open **`http://<LXC-IP>/settings`** and enter your VPN login. That's all: t
 | `http://<LXC-IP>/firefox/` | Firefox |
 | `<LXC-IP>:8888` | HTTP proxy through the VPN for browsers and devices (Settings → VPN → *Browser proxy*, port configurable) |
 
-Update: run `update` in the LXC (OS packages, app, container images; the containers are recreated where needed, again only with a connected VPN). The images are pinned to explicit versions (no `latest`); once the new containers run, the app removes the older versions of its images and Docker's untagged leftovers, so updates don't pile up disk space (an image a container still uses is never removed).
+To install from the **dev** branch (newer, less tested):
+
+```bash
+DM_BRANCH=dev bash -c "$(curl -fsSL https://raw.githubusercontent.com/Evilcat182/download-machine/dev/proxmox/ct/download-machine.sh)"
+```
+
+Update: run `update` in the LXC; it updates from the branch the LXC was installed from, main or dev (OS packages, app, container images; the containers are recreated where needed, again only with a connected VPN). The images are pinned to explicit versions (no `latest`); once the new containers run, the app removes the older versions of its images and Docker's untagged leftovers, so updates don't pile up disk space (an image a container still uses is never removed).
 
 ## Dashboard
 
