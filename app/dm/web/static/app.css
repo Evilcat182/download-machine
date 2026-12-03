@@ -995,5 +995,8 @@ body:not([data-toggles]) .auto-switch .switch { opacity: .3; }
 /* Changes that wait for a restart until the page is left */
 .pending-bar { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 0px) + 16px); transform: translateX(-50%); z-index: 150;
   max-width: min(640px, calc(100vw - 32px)); padding: 10px 16px; border-radius: var(--r-lg);
-  background: var(--signal-bg); color: var(--signal-tx); border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent);
-  box-shadow: var(--shadow); font-size: 13.5px; }
+  background: color-mix(in srgb, var(--signal) 14%, var(--surface)); color: var(--signal-tx); border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent);
+  box-shadow: var(--shadow); font-size: 13.5px;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+.pending-bar[hidden] { display: none; }
+.pending-actions { display: flex; gap: 8px; margin-left: auto; }
