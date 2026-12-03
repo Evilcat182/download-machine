@@ -1,4 +1,5 @@
-"""Link grabber: list, add links, remove packages or links, start a package."""
+"""Link grabber: list, add links, remove packages or links, start a package
+or all of them."""
 from flask import jsonify, request
 
 from dm.auto import grabber
@@ -30,17 +31,45 @@ def api_grabber_add():
     return _done()
 
 
+def _start(uuids: list[int]):
+    """Move packages to the download list and make sure downloads run."""
+    jd.move_to_downloads(uuids)
+    if jd.controller_state() != "RUNNING":
+        jd.start()
+    from dm.auto import monitor
+    monitor.throttle.trigger()
+
+
+def _all_packages() -> list[int]:
+    return [p["uuid"] for p in jd.grabber_packages() if p.get("uuid") is not None]
+
+
 @app.route("/api/grabber/<int:uuid>/start", methods=["POST"])
 @jd_route
 def api_grabber_start(uuid: int):
-    """Move the package to the download list and make sure downloads run."""
-    jd.move_to_downloads([uuid])
-    if jd.controller_state() != "RUNNING":
-        jd.start()
+    _start([uuid])
     log.info(f"Link grabber package {uuid} moved to the download list")
-    from dm.auto import monitor
-    monitor.throttle.trigger()
     return _done()
+
+
+@app.route("/api/grabber/start", methods=["POST"])
+@jd_route
+def api_grabber_start_all():
+    uuids = _all_packages()
+    if uuids:
+        _start(uuids)
+        log.info(f"All {len(uuids)} link grabber packages moved to the download list")
+    return _done(count=len(uuids))
+
+
+@app.route("/api/grabber", methods=["DELETE"])
+@jd_route
+def api_grabber_remove_all():
+    uuids = _all_packages()
+    if uuids:
+        jd.grabber_remove([], uuids)
+        log.info(f"All {len(uuids)} link grabber packages removed")
+    return _done(count=len(uuids))
 
 
 @app.route("/api/grabber/<int:uuid>", methods=["DELETE"])

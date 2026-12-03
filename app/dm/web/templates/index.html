@@ -75,6 +75,16 @@
           <section id="grabber" class="grab-section">
             <div class="section-head">
               <h2 class="section-title">Link grabber <span id="grab-count" class="count" hidden></span></h2>
+              <div class="dl-head-btns" id="grab-head-btns" hidden>
+                <button class="btn btn-danger btn-sm" id="btn-grab-remove-all" onclick="grabRemoveAll(this)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                  Delete all
+                </button>
+                <button class="btn btn-primary btn-sm" id="btn-grab-start-all" onclick="grabStartAll(this)">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+                  Start all
+                </button>
+              </div>
             </div>
             <div class="auto-bar">
               <label class="auto-switch" title="Move new links from the link grabber into the queue and start them">
@@ -828,6 +838,13 @@
     const grabStart = (uuid, btn) => grabAction(`/api/grabber/${uuid}/start`, 'POST', btn);
     const grabRemove = (uuid, btn) => { if (confirm('Remove this package from the link grabber?')) grabAction(`/api/grabber/${uuid}`, 'DELETE', btn); };
     const grabRemoveLink = (uuid, btn) => grabAction(`/api/grabber/links/${uuid}`, 'DELETE', btn);
+    const grabAll = (method, btn) => grabAction('/api/grabber' + (method === 'POST' ? '/start' : ''), method, btn)
+      .finally(() => { btn.disabled = false; });
+    const grabStartAll = btn => grabAll('POST', btn);
+    function grabRemoveAll(btn) {
+      const n = (grabData.packages || []).length;
+      if (confirm(`Remove all ${n} package${n !== 1 ? 's' : ''} from the link grabber?`)) grabAll('DELETE', btn);
+    }
 
     function renderGrabber(data) {
       grabData = data || { packages: [] };
@@ -836,6 +853,7 @@
       const count = document.getElementById('grab-count');
       count.hidden = !pkgs.length;
       count.textContent = pkgs.length;
+      document.getElementById('grab-head-btns').hidden = !pkgs.length;
       const present = new Set(pkgs.map(p => p.uuid));
       [...grabOpen].forEach(u => { if (!present.has(u)) grabOpen.delete(u); });
       if (!pkgs.length) {
@@ -974,6 +992,7 @@
       const count = document.getElementById('dl-count');
       count.hidden = !pkgs.length;
       count.textContent = pkgs.length;
+      document.getElementById('grab-head-btns').hidden = !pkgs.length;
 
       if (!pkgs.length) {
         list.className = '';
