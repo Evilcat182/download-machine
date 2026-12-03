@@ -7,13 +7,21 @@ Event based, no polling and no scan button. The list is rebuilt when
   an extraction ends, a package is added or removed),
 - an organize job starts or ends.
 
-Folders JDownloader is still downloading or extracting are left out, and so
-are folders with unfinished downloads (*.part) in case JDownloader can't be
-asked, and folders without a video (an audio download stays where it is).
-Each folder shows what its name says plus what its main video file says
-(resolution, codecs; see dm.library.mediainfo).
+Every folder in the downloads folder is listed, except folders that are still
+being worked on:
+- JDownloader is still downloading or extracting into it,
+- it has unfinished downloads (*.part) in case JDownloader can't be asked,
+- something is still being written into it (a copy from another computer or
+  the shell): anything in it changed less than QUIET seconds ago. The list is
+  looked at again once it has been quiet that long.
+
+A folder without a video file is listed as "no_video": it can't be organized,
+only deleted. Each other folder shows what its name says plus what its main
+video file says (resolution, codecs; see dm.library.mediainfo).
 """
+import os
 import threading
+import time
 from pathlib import Path
 
 from dm import bus, settings
@@ -25,8 +33,26 @@ from dm.util import Throttle
 
 log = Logger("[Scanner]")
 
+QUIET = 20  # seconds without a change before a folder counts as complete
+
 _items: list[dict] | None = None
 _lock = threading.Lock()
+_recheck: threading.Timer | None = None
+
+
+def _last_change(folder: Path) -> float:
+    """The newest modification or status change of anything in the folder.
+    The status change time can't be set back by a copy tool that keeps the
+    original modification times, so it shows when the copy really ended."""
+    newest = 0.0
+    for dirpath, dirnames, filenames in os.walk(folder):
+        for name in [*dirnames, *filenames, "."]:
+            try:
+                st = os.lstat(os.path.join(dirpath, name))
+            except OSError:
+                continue
+            newest = max(newest, st.st_mtime, st.st_ctime)
+    return newest
 
 
 def _status_ok(status: str | None) -> bool:
@@ -57,8 +83,10 @@ def _item(folder: Path, confidence: set) -> dict | None:
     if any(f.suffix.lower() == ".part" for f in files):
         return None  # still downloading
     videos = [f for f in files if organizer._is_video(f)]
-    if not videos:
-        return None  # nothing to sort, e.g. a YouTube audio download
+    if not videos:  # nothing the organizer can do, e.g. a YouTube audio download
+        return {"path": str(folder), "name": folder.name, "type": None, "no_video": True,
+                "files": [], "file_count": len(files), "size": sum(f.stat().st_size for f in files),
+                "organizing": organizer.busy(folder)}
     info = names.guess(folder.name)
     tech, main = {}, None
     if videos:
@@ -139,22 +167,41 @@ def build() -> list[dict]:
         except (ValueError, IndexError):
             pass
     confidence = set(settings.get("media_confidence_fields"))
-    items = []
+    items, settling = [], []
+    now = time.time()
     for entry in sorted(root.iterdir()):
         if not entry.is_dir() or entry in skip:
             continue
         try:
+            changed = _last_change(entry)
+            if now - changed < QUIET and not organizer.busy(entry):
+                settling.append(changed + QUIET)  # still being written
+                continue
             item = _item(entry, confidence)
         except OSError:  # removed while looking at it
             continue
         if item:
             items.append(item)
+    _recheck_at(min(settling) if settling else None)
     metadata.forget_missing({i["path"] for i in items})
     if settings.toggle("scrape").is_set() and metadata.ready():  # look new folders up on their own
         for item in items:
             if item["type"] in ("movie", "episode") and item["scraped_at"] is None and not item["scraping"]:
                 metadata.lookup(item["path"])
     return items
+
+
+def _recheck_at(when: float | None):
+    """Look again once the folders being written have been quiet long enough
+    (a copy onto a network share sends no inotify events at all)."""
+    global _recheck
+    if _recheck:
+        _recheck.cancel()
+        _recheck = None
+    if when is not None:
+        _recheck = threading.Timer(max(1.0, when - time.time() + 1), throttle.trigger)
+        _recheck.daemon = True
+        _recheck.start()
 
 
 def refresh():

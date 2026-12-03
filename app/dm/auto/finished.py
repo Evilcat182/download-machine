@@ -49,7 +49,7 @@ def check():
             notify("warning", f"Download finished: {name}", f"but its folder '{path}' doesn't exist", "[Finished]")
             continue
         if not organizer.has_video(Path(path)):  # e.g. a YouTube audio download
-            notify("success", f"Download finished: {name}", "No video in it, it stays in the downloads folder", "[Finished]")
+            notify("success", f"Download finished: {name}", "No video in it, so it can't be organized", "[Finished]")
             continue
         notify("info", f"Download finished: {name}", "Organizing…", "[Finished]")
         organizer.submit(path)
