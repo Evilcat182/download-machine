@@ -1,0 +1,17 @@
+[Unit]
+Description=Download Machine SMB share %i (rclone, userspace)
+After=network-online.target
+Wants=network-online.target
+# Mounted before Docker starts, so the containers see the share, not the empty folder
+Before=docker.service
+
+[Service]
+Type=notify
+WorkingDirectory=/opt/download-machine/app
+ExecStart=/opt/download-machine/venv/bin/python -m dm.shares run %i
+ExecStop=/opt/download-machine/venv/bin/python -m dm.shares stop %i
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

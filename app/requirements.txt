@@ -1,0 +1,6 @@
+guessit
+requests
+flask
+waitress
+pymediainfo
+inotify_simple

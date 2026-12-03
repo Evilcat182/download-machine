@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#172026" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#e9eff1" media="(prefers-color-scheme: light)">
+  <title>Download Machine settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="no-tabbar">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="btn btn-quiet btn-sm btn-icon" title="Back to dashboard" aria-label="Back to dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </a>
+      <h1 class="topbar-title">Settings</h1>
+      <span class="topbar-spacer"></span>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="settings-layout">
+
+      <nav class="settings-nav" aria-label="Settings sections">
+        <a href="#vpn">VPN</a>
+        <a href="#folders">Folders</a>
+        <a href="#plex">Plex</a>
+        <a href="#metadata">Metadata</a>
+        <a href="#jdownloader">JDownloader</a>
+        <a href="#firefox">Firefox</a>
+        <a href="#movies">Movie naming</a>
+        <a href="#series">Series naming</a>
+        <a href="#videos">Video naming</a>
+        <a href="#exclusions">Skipped files</a>
+        <a href="#matching">File matching</a>
+        <a href="#advanced">Advanced</a>
+        <a href="#system">System</a>
+      </nav>
+
+      <div class="settings-main">
+
+        <!-- VPN -->
+        <section id="vpn">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">VPN</h2>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-vpn_type">VPN type</label> <button class="help" type="button" data-help="WireGuard is recommended: it needs no login NordVPN could throttle and connects in about a second." aria-label="Help">?</button>
+              </div>
+              <select class="input" id="s-vpn_type" data-setting="vpn_type" onchange="showVpnType()">
+                <option value="wireguard">WireGuard (NordLynx)</option>
+                <option value="openvpn">OpenVPN</option>
+              </select>
+            </div>
+            <div class="row" data-vpn-type="wireguard">
+              <div>
+                <label class="row-key" for="s-wireguard_private_key">WireGuard key</label> <button class="help" type="button" data-help="Your NordLynx private key (44 characters, ends in =). NordVPN doesn't show it: create an access token at my.nordaccount.com → NordVPN → Access tokens and use Get key from token. The token is used once and not saved." aria-label="Help">?</button>
+              </div>
+              <div>
+                <div class="secret-field">
+                  <input class="input mono" id="s-wireguard_private_key" data-setting="wireguard_private_key" type="password" autocomplete="off" spellcheck="false">
+                  <button class="btn btn-quiet btn-sm" type="button" onclick="toggleSecret('s-wireguard_private_key', this)">Show</button>
+                </div>
+                <div class="secret-field token-field">
+                  <input class="input mono" id="vpn-token" type="password" placeholder="NordVPN access token" autocomplete="off" spellcheck="false">
+                  <button class="btn btn-quiet btn-sm" type="button" id="btn-token" onclick="fetchWireguardKey()">Get key from token</button>
+                </div>
+                <div class="input-hint" id="vpn-token-hint"></div>
+              </div>
+            </div>
+            <div class="row" data-vpn-type="openvpn">
+              <div>
+                <label class="row-key" for="s-openvpn_user">OpenVPN username</label> <button class="help" type="button" data-help="NordVPN service credentials (dashboard → Manual setup), not your e-mail." aria-label="Help">?</button>
+              </div>
+              <input class="input mono" id="s-openvpn_user" data-setting="openvpn_user" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row" data-vpn-type="openvpn">
+              <div>
+                <label class="row-key" for="s-openvpn_password">OpenVPN password</label>
+              </div>
+              <div class="secret-field">
+                <input class="input mono" id="s-openvpn_password" data-setting="openvpn_password" type="password" autocomplete="off">
+                <button class="btn btn-quiet btn-sm" type="button" onclick="toggleSecret('s-openvpn_password', this)">Show</button>
+              </div>
+            </div>
+            <label class="toggle-row">
+              <span><span class="toggle-name">Browser proxy</span> <button class="help" type="button" data-help="An HTTP proxy through the VPN for browsers and devices on your network, e.g. Firefox on your PC (see the README). Off: not reachable from the network." aria-label="Help">?</button></span>
+              <span class="switch"><input type="checkbox" id="s-proxy_enabled" data-setting="proxy_enabled" onchange="showProxy()"><span class="slider"></span></span>
+            </label>
+            <div class="row" data-proxy-on>
+              <div>
+                <label class="row-key" for="s-proxy_port">Proxy port</label>
+              </div>
+              <input class="input mono" id="s-proxy_port" data-setting="proxy_port" inputmode="numeric" placeholder="8888" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+        </section>
+
+        <!-- Folders -->
+        <section id="folders">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Folders</h2>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <div class="row-key">Downloads <button class="help" type="button" data-help="Always a local folder in the LXC. To keep downloads on a NAS, mount it on the Proxmox host and bind-mount it to /data/downloads." aria-label="Help">?</button></div>
+              </div>
+              <div class="path-info mono">/data/downloads</div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-key">Movies <button class="help" type="button" data-help="Organized movies go here. With an SMB share, the share is mounted at this folder." aria-label="Help">?</button></div>
+              </div>
+              <div class="folder-field">
+                <div class="path-info mono">/data/movies</div>
+                <label class="share-check"><span class="switch"><input type="checkbox" id="use-movies_share" data-share="movies_share" onchange="useShare(this)"><span class="slider"></span></span><span>Use SMB share</span></label>
+                <input class="input mono share-input" id="s-movies_share" data-setting="movies_share" placeholder="//server/share/folder" aria-label="Movies SMB share" autocomplete="off" spellcheck="false" hidden>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-key">Series <button class="help" type="button" data-help="Organized TV shows go here. With an SMB share, the share is mounted at this folder." aria-label="Help">?</button></div>
+              </div>
+              <div class="folder-field">
+                <div class="path-info mono">/data/series</div>
+                <label class="share-check"><span class="switch"><input type="checkbox" id="use-series_share" data-share="series_share" onchange="useShare(this)"><span class="slider"></span></span><span>Use SMB share</span></label>
+                <input class="input mono share-input" id="s-series_share" data-setting="series_share" placeholder="//server/share/folder" aria-label="Series SMB share" autocomplete="off" spellcheck="false" hidden>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-key">Videos <button class="help" type="button" data-help="Everything that is neither a movie nor a TV show. With an SMB share, the share is mounted at this folder." aria-label="Help">?</button></div>
+              </div>
+              <div class="folder-field">
+                <div class="path-info mono">/data/videos</div>
+                <label class="share-check"><span class="switch"><input type="checkbox" id="use-videos_share" data-share="videos_share" onchange="useShare(this)"><span class="slider"></span></span><span>Use SMB share</span></label>
+                <input class="input mono share-input" id="s-videos_share" data-setting="videos_share" placeholder="//server/share/folder" aria-label="Videos SMB share" autocomplete="off" spellcheck="false" hidden>
+              </div>
+            </div>
+            <div class="row" data-smb>
+              <div>
+                <label class="row-key" for="s-smb_user">SMB username</label>
+              </div>
+              <input class="input" id="s-smb_user" data-setting="smb_user" placeholder="empty = guest" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row" data-smb>
+              <div>
+                <label class="row-key" for="s-smb_password">SMB password</label>
+              </div>
+              <div class="secret-field">
+                <input class="input mono" id="s-smb_password" data-setting="smb_password" type="password" autocomplete="off">
+                <button class="btn btn-quiet btn-sm" type="button" onclick="toggleSecret('s-smb_password', this)">Show</button>
+              </div>
+            </div>
+            <div class="row" data-smb>
+              <div>
+                <label class="row-key" for="s-smb_domain">SMB domain</label>
+              </div>
+              <input class="input" id="s-smb_domain" data-setting="smb_domain" placeholder="usually empty" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+        </section>
+
+        <!-- Plex -->
+        <section id="plex">
+          <div class="section-head"><h2 class="section-title">Plex</h2></div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-plex_api_root">Server address</label>
+              </div>
+              <input class="input mono" id="s-plex_api_root" placeholder="http://plex:32400" inputmode="url" autocomplete="off">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-plex_token">Token</label> <button class="help" type="button" data-help="Your X-Plex-Token. The login is checked after saving and every 10 minutes; Refresh Plex on the dashboard needs a working one." aria-label="Help">?</button>
+              </div>
+              <div class="secret-field">
+                <input class="input mono" id="s-plex_token" data-setting="plex_token" type="password" autocomplete="off">
+                <button class="btn btn-quiet btn-sm" type="button" onclick="toggleSecret('s-plex_token', this)">Show</button>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-key">Login</div>
+              </div>
+              <div class="vpn-status">
+                <span class="vpn-dot" id="plex-dot"></span>
+                <span id="plex-status">Loading…</span>
+                <button class="btn btn-quiet btn-sm" type="button" onclick="checkPlex(this)">Check now</button>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-plex_movie_lib_name">Movie library</label>
+              </div>
+              <input class="input" id="s-plex_movie_lib_name" placeholder="Movies" autocomplete="off">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-plex_show_lib_name">TV library</label>
+              </div>
+              <input class="input" id="s-plex_show_lib_name" placeholder="TV Shows" autocomplete="off">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-plex_video_lib_name">Video library</label> <button class="help" type="button" data-help="A Plex library of the type Other videos. Empty: one named Videos or Other videos is used if there is one." aria-label="Help">?</button>
+              </div>
+              <input class="input" id="s-plex_video_lib_name" data-setting="plex_video_lib_name" placeholder="Other videos" autocomplete="off">
+            </div>
+          </div>
+        </section>
+
+        <!-- Metadata -->
+        <section id="metadata">
+          <div class="section-head"><h2 class="section-title">Metadata</h2></div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-tmdb_api_key">TMDB API key</label> <button class="help" type="button" data-help="Free at themoviedb.org: create an account, then Settings → API → request an API key. The API Key and the API Read Access Token both work. Used by Scrape metadata and Look up in Sort into library: German titles (English if there is none), year and episode titles." aria-label="Help">?</button>
+              </div>
+              <div class="secret-field">
+                <input class="input mono" id="s-tmdb_api_key" data-setting="tmdb_api_key" type="password" autocomplete="off" spellcheck="false">
+                <button class="btn btn-quiet btn-sm" type="button" onclick="toggleSecret('s-tmdb_api_key', this)">Show</button>
+              </div>
+            </div>
+            <div class="row">
+              <div><div class="row-key">Status</div></div>
+              <div class="vpn-status">
+                <span class="vpn-dot" id="meta-dot"></span>
+                <span id="meta-status">Loading…</span>
+                <button class="btn btn-quiet btn-sm" type="button" onclick="checkMetadata(this)">Check now</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- JDownloader -->
+        <section id="jdownloader">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">JDownloader</h2>
+            </div>
+            <button class="btn btn-quiet btn-sm" type="button" onclick="loadJdOptions(); loadPasswords(); loadAccounts()">Refresh</button>
+          </div>
+
+          <h3 class="panel-label">Settings</h3>
+          <div class="panel">
+            <label class="toggle-row">
+              <span>
+                <span class="toggle-name">Answer JDownloader dialogs</span> <button class="help" type="button" data-help="Dismisses JDownloader's prompts so they don't stop the queue." aria-label="Help">?</button>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="toggle-dialogs" onchange="toggle('dialogs')">
+                <span class="slider"></span>
+              </span>
+            </label>
+            <div id="jd-options"><div class="accounts-empty">Loading…</div></div>
+            <div class="account-msg" id="opt-msg" role="status" aria-live="polite"></div>
+          </div>
+
+          <h3 class="panel-label">Archive passwords</h3>
+          <div class="panel">
+            <div id="passwords-list" class="accounts-list"><div class="accounts-empty">Loading…</div></div>
+            <div class="password-add">
+              <input class="input mono" id="pw-new" placeholder="Password JDownloader tries when extracting archives" autocomplete="off" spellcheck="false" aria-label="New archive password"
+                     onkeydown="if (event.key === 'Enter') addPassword()">
+              <button class="btn btn-primary btn-sm" type="button" id="btn-pw-add" onclick="addPassword()">Add password</button>
+            </div>
+            <div class="account-msg" id="pw-msg" role="status" aria-live="polite"></div>
+          </div>
+
+          <h3 class="panel-label">Premium accounts</h3>
+          <div class="panel">
+            <div id="accounts-list" class="accounts-list"><div class="accounts-empty">Loading…</div></div>
+            <div class="account-add">
+              <input class="input mono" id="acc-hoster" list="acc-hosters" placeholder="Hoster, e.g. rapidgator.net" autocomplete="off" spellcheck="false" aria-label="Hoster">
+              <datalist id="acc-hosters"></datalist>
+              <input class="input" id="acc-user" placeholder="Username / e-mail" autocomplete="off" spellcheck="false" aria-label="Username">
+              <input class="input mono" id="acc-pass" type="password" placeholder="Password" autocomplete="new-password" aria-label="Password">
+              <button class="btn btn-primary btn-sm" type="button" id="btn-acc-add" onclick="addAccount()">Add account</button>
+            </div>
+            <div class="account-msg" id="acc-msg" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- Firefox -->
+        <section id="firefox">
+          <div class="section-head"><h2 class="section-title">Firefox</h2></div>
+          <div class="panel">
+            <label class="toggle-row">
+              <span><span class="toggle-name">Firefox container</span> <button class="help" type="button" data-help="Off: the Firefox container isn't started at all. Click'n'Load from your own browser still reaches JDownloader." aria-label="Help">?</button></span>
+              <span class="switch"><input type="checkbox" id="s-firefox_enabled" data-setting="firefox_enabled" onchange="showFirefox()"><span class="slider"></span></span>
+            </label>
+            <div class="row" data-firefox-on>
+              <div>
+                <label class="row-key" for="s-firefox_open_url">Start page</label> <button class="help" type="button" data-help="Several URLs separated by |" aria-label="Help">?</button>
+              </div>
+              <input class="input mono" id="s-firefox_open_url" data-setting="firefox_open_url" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+        </section>
+
+        <!-- Movie organizer -->
+        <section id="movies">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Movie naming</h2>
+              <p class="section-sub"><a class="help-link" href="#" onclick="openPlaceholderHelp(); return false;">Placeholders</a></p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-movie_folder_template">Folder name</label>
+              </div>
+              <input class="input mono" id="s-movie_folder_template" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-movie_file_template">File name</label>
+              </div>
+              <input class="input mono" id="s-movie_file_template" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-movie_mandatory">Required fields</label> <button class="help" type="button" data-help="A movie is skipped if any of these fields weren't detected. Field names, separated by commas." aria-label="Help">?</button>
+              </div>
+              <div>
+                <input class="input mono" id="s-movie_mandatory" placeholder="title, year, video_codec" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Series organizer -->
+        <section id="series">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Series naming</h2>
+              <p class="section-sub"><a class="help-link" href="#" onclick="openPlaceholderHelp(); return false;">Placeholders</a></p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-series_folder_template">Show folder</label>
+              </div>
+              <input class="input mono" id="s-series_folder_template" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-series_ep_folder_template">Episode folder</label>
+              </div>
+              <input class="input mono" id="s-series_ep_folder_template" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-series_file_template">File name</label>
+              </div>
+              <input class="input mono" id="s-series_file_template" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-series_mandatory">Required fields</label> <button class="help" type="button" data-help="An episode is skipped if any of these fields weren't detected. Field names, separated by commas." aria-label="Help">?</button>
+              </div>
+              <div>
+                <input class="input mono" id="s-series_mandatory" placeholder="title, season_and_episode" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Video organizer -->
+        <section id="videos">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Video naming</h2>
+              <p class="section-sub"><a class="help-link" href="#" onclick="openPlaceholderHelp(); return false;">Placeholders</a></p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-video_folder_template">Folder name</label>
+              </div>
+              <input class="input mono" id="s-video_folder_template" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-video_file_template">File name</label> <button class="help" type="button" data-help="Used when the folder has one video. Several videos (a course, a playlist) keep their own names." aria-label="Help">?</button>
+              </div>
+              <input class="input mono" id="s-video_file_template" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+        </section>
+
+        <!-- Exclusions -->
+        <section id="exclusions">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Skipped files</h2>
+            </div>
+          </div>
+          <div class="panel excludes">
+            <div class="ex-head" aria-hidden="true">
+              <span>Pattern</span>
+              <span title="Match folders only">Folders</span>
+              <span title="Match upper and lower case exactly">Exact case</span>
+              <span></span>
+            </div>
+            <div id="excludes-body"></div>
+            <div class="ex-add">
+              <button class="btn btn-quiet btn-sm" onclick="addExcludeRow().querySelector('input').focus()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Add pattern
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lists -->
+        <section id="matching">
+          <div class="section-head"><h2 class="section-title">File matching</h2></div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-video_extensions">Video extensions</label>
+              </div>
+              <div>
+                <input class="input mono" id="s-video_extensions" placeholder=".mkv, .mp4, .avi" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-media_confidence_fields">Detail fields</label> <button class="help" type="button" data-help="If none of these are detected, the folder is marked for checking. Field names, separated by commas." aria-label="Help">?</button>
+              </div>
+              <div>
+                <input class="input mono" id="s-media_confidence_fields" placeholder="screen_size, video_codec" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Advanced -->
+        <section id="advanced">
+          <div class="section-head"><h2 class="section-title">Advanced</h2></div>
+          <div class="panel">
+            <label class="toggle-row">
+              <span>
+                <span class="toggle-name">Debug logging</span>
+              </span>
+              <span class="switch"><input type="checkbox" id="s-debug" data-setting="debug"><span class="slider"></span></span>
+            </label>
+            <label class="toggle-row">
+              <span>
+                <span class="toggle-name">Container debug output</span> <button class="help" type="button" data-help="Verbose logs of the JDownloader and Firefox containers." aria-label="Help">?</button>
+              </span>
+              <span class="switch"><input type="checkbox" id="s-container_debug" data-setting="container_debug"><span class="slider"></span></span>
+            </label>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-timezone">Time zone</label>
+              </div>
+              <input class="input mono" id="s-timezone" data-setting="timezone" placeholder="Europe/Berlin" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+        </section>
+
+        <!-- System -->
+        <section id="system">
+          <div class="section-head"><h2 class="section-title">System</h2></div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <div class="row-key">Live log</div>
+              </div>
+              <div><a class="btn btn-quiet" href="/log">Open the live log</a></div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-key">Restart everything <button class="help" type="button" data-help="Stops all containers and restarts Download Machine, which starts them again. Running downloads are interrupted." aria-label="Help">?</button></div>
+              </div>
+              <div>
+                <button class="btn btn-danger" type="button" id="btn-restart-all" onclick="restartAll()">Restart everything</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Placeholder help (overlay) -->
+  <div class="modal-backdrop" id="placeholder-help" onclick="if (event.target === this) closePlaceholderHelp()" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="placeholder-help-title">
+      <div class="modal-header">
+        <span class="modal-title" id="placeholder-help-title">Placeholders</span>
+        <button class="btn btn-quiet btn-sm btn-icon modal-close" onclick="closePlaceholderHelp()" title="Close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="help-body">
+        <ul>
+          <li>Write a field name in braces, e.g. <code>{title}</code>. The same names are used for <em>Required fields</em>, without braces.</li>
+          <li>Folder templates are split at spaces, file templates and the episode folder template at dots. A part whose field is missing is <strong>left out</strong>, e.g. <code>{title} {year_in_brackets}</code> becomes <code>Dune</code> when there is no year.</li>
+          <li>The file extension (<code>.mkv</code>, …) is added automatically.</li>
+          <li>Names are made safe for SMB, Windows and Plex: umlauts spelled out (<code>Ä</code> → <code>Ae</code>, <code>ß</code> → <code>ss</code>), <code>Title: Subtitle</code> becomes <code>Title - Subtitle</code>, <code>/ \ |</code> become <code>-</code>, <code>? * &lt; &gt;</code> are removed. Dotted names also drop <code> - </code>, commas and quotes.</li>
+          <li>Values come from the folder name, then the video file name, as detected by guessit. <code>{screen_size}</code>, <code>{video_codec}</code>, <code>{audio_codec}</code> and <code>{audio_channels}</code> are read from the video file itself, so they're right even when the name says nothing or something else.</li>
+        </ul>
+
+        <div class="help-group">Added by Download Machine</div>
+        <table class="help-table">
+          <thead><tr><th>Placeholder</th><th>Description</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td><code>{dotted_title}</code></td><td>Title with dots instead of spaces</td><td class="ex">Crystal.Lake</td></tr>
+            <tr><td><code>{year_in_brackets}</code></td><td>Year in parentheses</td><td class="ex">(2024)</td></tr>
+            <tr><td><code>{season_and_episode}</code></td><td>Season and episode, series only</td><td class="ex">S01E03</td></tr>
+            <tr><td><code>{dotted_episode_title}</code></td><td>Episode title with dots, series only</td><td class="ex">The.Long.Night</td></tr>
+          </tbody>
+        </table>
+
+        <div class="help-group">Detected by guessit</div>
+        <table class="help-table">
+          <thead><tr><th>Placeholder</th><th>Description</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td><code>{title}</code></td><td>Movie or show title</td><td class="ex">Crystal Lake</td></tr>
+            <tr><td><code>{year}</code></td><td>Release year</td><td class="ex">2024</td></tr>
+            <tr><td><code>{season}</code></td><td>Season number, without padding</td><td class="ex">1</td></tr>
+            <tr><td><code>{episode}</code></td><td>Episode number, without padding</td><td class="ex">3</td></tr>
+            <tr><td><code>{episode_title}</code></td><td>Episode title</td><td class="ex">The Long Night</td></tr>
+            <tr><td><code>{screen_size}</code></td><td>Resolution (from the file, usual sizes only)</td><td class="ex">720p, 1080p, 2160p</td></tr>
+            <tr><td><code>{video_codec}</code></td><td>Video codec (from the file)</td><td class="ex">H264, H265, AV1</td></tr>
+            <tr><td><code>{audio_codec}</code></td><td>Audio codec (from the file)</td><td class="ex">AAC, Dolby Digital Plus</td></tr>
+            <tr><td><code>{audio_channels}</code></td><td>Audio channels (from the file)</td><td class="ex">2.0, 5.1</td></tr>
+            <tr><td><code>{source}</code></td><td>Source of the release</td><td class="ex">Web, Blu-ray, Ultra HD Blu-ray</td></tr>
+            <tr><td><code>{other}</code></td><td>Extra tags such as HDR</td><td class="ex">HDR10</td></tr>
+            <tr><td><code>{edition}</code></td><td>Edition</td><td class="ex">Director's Cut</td></tr>
+            <tr><td><code>{streaming_service}</code></td><td>Streaming service</td><td class="ex">Netflix</td></tr>
+            <tr><td><code>{release_group}</code></td><td>Release group</td><td class="ex">GROUP</td></tr>
+            <tr><td><code>{part}</code></td><td>Part number of a movie</td><td class="ex">2</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:14px;">Some values contain spaces (e.g. <code>{source}</code>, <code>{audio_codec}</code>), which then also appear in dotted file names. <code>{other}</code> can be a list when a release has several tags.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restart confirmation -->
+  <div class="modal-backdrop" id="restart-ask" hidden>
+    <div class="modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="restart-ask-title" aria-describedby="restart-ask-text">
+      <div class="modal-header"><span class="modal-title" id="restart-ask-title">Restart needed</span></div>
+      <div class="help-body">
+        <p id="restart-ask-text"></p>
+        <div class="modal-actions">
+          <button class="btn btn-quiet" id="restart-ask-stay">Stay</button>
+          <button class="btn btn-quiet" id="restart-ask-no">Discard changes</button>
+          <button class="btn btn-primary" id="restart-ask-yes">Save and restart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blocks the page while the containers restart -->
+  <div class="busy-overlay" id="busy-overlay" role="status" aria-live="polite" hidden>
+    <div class="busy-card">
+      <span class="spinner" id="busy-spinner" aria-hidden="true"></span>
+      <span class="overlay-title" id="busy-title">Restarting…</span>
+      <span class="overlay-sub" id="busy-sub"></span>
+      <button class="btn btn-quiet btn-sm" id="busy-close" onclick="closeBusy()" hidden>Close</button>
+    </div>
+  </div>
+
+  <div class="help-pop" id="help-pop" role="tooltip" hidden></div>
+
+  <div class="pending-bar" id="pending-bar" role="status" aria-live="polite" hidden></div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/notify.js"></script>
+  <script>
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    function showToast(msg, type = 'ok') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'show ' + type;
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => { t.className = ''; }, 2800);
+    }
+
+    function splitTags(str) {
+      return str.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    // ── ? help: shown on hover, or on tap/click (touch) ───────────────────────
+    (() => {
+      const pop = document.getElementById('help-pop');
+      let pinned = null;
+      const show = btn => {
+        pop.textContent = btn.dataset.help;
+        pop.hidden = false;
+        const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+        const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+        const top = r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8;
+        pop.style.left = left + 'px';
+        pop.style.top = top + 'px';
+      };
+      const hide = () => { pop.hidden = true; pinned = null; };
+      document.addEventListener('mouseover', e => {
+        const btn = e.target.closest && e.target.closest('.help');
+        if (btn) show(btn); else if (!pinned) pop.hidden = true;
+      });
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('.help');
+        if (!btn) { if (!pop.contains(e.target)) hide(); return; }
+        e.preventDefault(); e.stopPropagation();  // a ? inside a label must not flip its switch
+        if (pinned === btn) { hide(); return; }
+        pinned = btn; show(btn);
+      }, true);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+      addEventListener('scroll', () => { if (!pop.hidden) hide(); }, { passive: true });
+    })();
+
+    // ── Section nav highlight ─────────────────────────────────────────────────
+    const navLinks = document.querySelectorAll('.settings-nav a');
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (!en.isIntersecting) return;
+          navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
+        });
+      }, { rootMargin: '-90px 0px -65% 0px' });
+      document.querySelectorAll('.settings-main > section').forEach(s => obs.observe(s));
+    }
+
+    // ── Toggles ───────────────────────────────────────────────────────────────
+    function applyStatus(data) {
+      for (const [key, enabled] of Object.entries(data)) {
+        const chk = document.getElementById('toggle-' + key);
+        if (chk) chk.checked = !!enabled;
+      }
+    }
+    function toggle(watcher) {
+      fetch('/api/toggle/' + watcher, { method: 'POST' })
+        .then(r => r.json()).then(applyStatus).catch(() => showToast('Could not change setting', 'err'));
+    }
+
+    // ── Excludes list ─────────────────────────────────────────────────────────
+    function renderExcludes(rows) {
+      document.getElementById('excludes-body').innerHTML = '';
+      rows.forEach(row => addExcludeRow(row));
+    }
+
+    function addExcludeRow(row = {}) {
+      const body = document.getElementById('excludes-body');
+      const el = document.createElement('div');
+      el.className = 'ex-row';
+      const pat   = row.Pattern ?? '';
+      const isDir = row.Dir ?? false;
+      const cs    = row.CS  ?? false;
+      el.innerHTML = `
+        <input class="input mono ex-pattern" value="${escAttr(pat)}" placeholder="*.nfo" aria-label="Pattern" autocomplete="off" spellcheck="false">
+        <span class="ex-check"><input type="checkbox" class="ex-dir" aria-label="Match folders only" ${isDir ? 'checked' : ''}></span>
+        <span class="ex-check"><input type="checkbox" class="ex-cs" aria-label="Exact case" ${cs ? 'checked' : ''}></span>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="this.closest('.ex-row').remove(); autosave()" title="Remove pattern" aria-label="Remove pattern">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4h6v2"/>
+          </svg>
+        </button>`;
+      body.appendChild(el);
+      return el;
+    }
+
+    function collectExcludes() {
+      return Array.from(document.querySelectorAll('#excludes-body .ex-row')).map(el => ({
+        Pattern: el.querySelector('.ex-pattern').value.trim(),
+        Dir:     el.querySelector('.ex-dir').checked,
+        CS:      el.querySelector('.ex-cs').checked,
+      })).filter(r => r.Pattern);
+    }
+
+    // ── Load settings ─────────────────────────────────────────────────────────
+    let savedCfg = {};       // values as the server has them
+    let savedPayload = {};   // the same, in the shape collectPayload() returns
+
+    function fillFields(cfg) {
+      // Fields bound with data-setting="key"
+      document.querySelectorAll('[data-setting]').forEach(el => {
+        const v = cfg[el.dataset.setting];
+        if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+      });
+      showVpnType();
+      syncShareChecks();
+      showFirefox();
+      showProxy();
+
+
+      // Plex
+      document.getElementById('s-plex_api_root').value       = cfg.plex_api_root       ?? '';
+      document.getElementById('s-plex_movie_lib_name').value = cfg.plex_movie_lib_name ?? '';
+      document.getElementById('s-plex_show_lib_name').value  = cfg.plex_show_lib_name  ?? '';
+
+      // Movie settings
+      const ms = cfg.movie_settings ?? {};
+      document.getElementById('s-movie_folder_template').value = ms.folder_template_name ?? '';
+      document.getElementById('s-movie_file_template').value   = ms.file_template_name   ?? '';
+      document.getElementById('s-movie_mandatory').value       = (ms.mandatory ?? []).join(', ');
+
+      // Series settings
+      const ss = cfg.series_settings ?? {};
+      document.getElementById('s-series_folder_template').value    = ss.folder_template_name         ?? '';
+      document.getElementById('s-series_file_template').value      = ss.file_template_name           ?? '';
+      document.getElementById('s-series_ep_folder_template').value = ss.episode_folder_template_name ?? '';
+      document.getElementById('s-series_mandatory').value          = (ss.mandatory ?? []).join(', ');
+
+      // Video settings
+      const vs = cfg.video_settings ?? {};
+      document.getElementById('s-video_folder_template').value = vs.folder_template_name ?? '';
+      document.getElementById('s-video_file_template').value   = vs.file_template_name   ?? '';
+
+      // Excludes
+      renderExcludes(cfg.organizer_excludes ?? []);
+
+      // Lists
+      document.getElementById('s-video_extensions').value       = (cfg.video_extensions       ?? []).join(', ');
+      document.getElementById('s-media_confidence_fields').value = (cfg.media_confidence_fields ?? []).join(', ');
+    }
+
+    function loadSettings() {
+      Promise.all([
+        fetch('/api/status').then(r => r.json()),
+        fetch('/api/settings').then(r => r.json()),
+      ]).then(([status, cfg]) => {
+        applyStatus(status);
+        savedCfg = cfg;
+        fillFields(cfg);
+        savedPayload = collectPayload();
+      }).catch(() => showToast('Could not load settings, reload the page', 'err'));
+    }
+
+    function collectPayload() {
+      const gv = id => document.getElementById(id)?.value ?? '';
+
+      const payload = {};
+      document.querySelectorAll('[data-setting]').forEach(el => {
+        payload[el.dataset.setting] = el.type === 'checkbox' ? el.checked : el.value.trim();
+      });
+      Object.assign(payload, {
+
+        plex_api_root:       gv('s-plex_api_root'),
+        plex_movie_lib_name: gv('s-plex_movie_lib_name'),
+        plex_show_lib_name:  gv('s-plex_show_lib_name'),
+
+        movie_settings: {
+          folder_template_name: gv('s-movie_folder_template'),
+          file_template_name:   gv('s-movie_file_template'),
+          mandatory:            splitTags(gv('s-movie_mandatory')),
+        },
+
+        series_settings: {
+          folder_template_name:         gv('s-series_folder_template'),
+          file_template_name:           gv('s-series_file_template'),
+          episode_folder_template_name: gv('s-series_ep_folder_template'),
+          mandatory:                    splitTags(gv('s-series_mandatory')),
+        },
+
+        video_settings: {
+          folder_template_name: gv('s-video_folder_template'),
+          file_template_name:   gv('s-video_file_template'),
+          mandatory:            ['title'],
+        },
+
+        organizer_excludes:     collectExcludes(),
+        video_extensions:       splitTags(gv('s-video_extensions')),
+        media_confidence_fields: splitTags(gv('s-media_confidence_fields')),
+      });
+
+      return payload;
+    }
+
+    function showProxy() {
+      const on = document.getElementById('s-proxy_enabled').checked;
+      document.querySelectorAll('[data-proxy-on]').forEach(el => { el.hidden = !on; });
+    }
+
+    function showFirefox() {
+      const on = document.getElementById('s-firefox_enabled').checked;
+      document.querySelectorAll('[data-firefox-on]').forEach(el => { el.hidden = !on; });
+    }
+
+    // "Use SMB share" per folder: ticked shows the share field (and the SMB
+    // login), unticked clears the share, the folder is local again
+    function syncShareChecks() {
+      document.querySelectorAll('input[data-share]').forEach(box => {
+        const field = document.getElementById('s-' + box.dataset.share);
+        box.checked = !!field.value.trim();
+        field.hidden = !box.checked;
+      });
+      showSmbLogin();
+    }
+
+    function useShare(box) {
+      const field = document.getElementById('s-' + box.dataset.share);
+      field.hidden = !box.checked;
+      if (box.checked) field.focus(); else field.value = '';
+      showSmbLogin();
+    }
+
+    function showSmbLogin() {
+      const used = [...document.querySelectorAll('input[data-share]')].some(box => box.checked);
+      document.querySelectorAll('[data-smb]').forEach(el => { el.hidden = !used; });
+    }
+
+    // ── Autosave ──────────────────────────────────────────────────────────────
+    // Every change is saved on its own: right away, or when you leave the page
+    // if it restarts something (see Saving below).
+    function changedPayload() {
+      const now = collectPayload(), diff = {};
+      for (const [k, v] of Object.entries(now)) {
+        if (JSON.stringify(v) !== JSON.stringify(savedPayload[k])) diff[k] = v;
+      }
+      // Switching the VPN type waits until that type's login is filled in
+      const login = now.vpn_type === 'wireguard' ? !!now.wireguard_private_key
+                                                 : !!(now.openvpn_user && now.openvpn_password);
+      if ('vpn_type' in diff && !login) delete diff.vpn_type;
+      return diff;
+    }
+
+    function labelFor(key) {
+      const el = document.querySelector(`[data-setting="${key}"]`) || document.getElementById('s-' + key);
+      const label = el && document.querySelector(`label[for="${el.id}"]`);
+      return label ? label.textContent.trim() : key.replace(/_/g, ' ');
+    }
+
+    function showErrors(errors) {
+      const msgs = Object.entries(errors || {}).map(([k, m]) => {
+        const el = document.querySelector(`[data-setting="${k}"]`) || document.getElementById('s-' + k);
+        if (el) el.classList.add('invalid');
+        return `${labelFor(k)}: ${m}`;
+      });
+      showToast('Not saved. ' + (msgs.join('; ') || 'Check the values'), 'err');
+    }
+
+    function postJson(url, body) {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(r => r.json());
+    }
+
+    // ── Saving ────────────────────────────────────────────────────────────────
+    // A change that needs no restart is saved right away. One that restarts
+    // something (containers recreated, shares remounted) waits; when you leave
+    // the page you're asked once: save and restart, discard, or stay.
+    let pendingRestart = {};   // key -> value waiting for the restart
+    let pendingText = {};      // key -> what saving it restarts
+
+    function renderPending() {
+      const n = Object.keys(pendingRestart).length;
+      const bar = document.getElementById('pending-bar');
+      bar.hidden = !n;
+      if (n) {
+        const what = [...new Set(Object.values(pendingText))].join(', ').toLowerCase();
+        bar.textContent = `${n} change${n !== 1 ? 's' : ''} need${n === 1 ? 's' : ''} a restart (${what}). ` +
+          'You will be asked when you leave this page.';
+        guardHistory();
+      }
+    }
+
+    // ask: "yes" save and restart, "no" discard, "stay"
+    function askLeave() {
+      return new Promise(resolve => {
+        const box = document.getElementById('restart-ask');
+        const what = [...new Set(Object.values(pendingText))].join(', ');
+        document.getElementById('restart-ask-text').textContent =
+          `Saving your changes needs a restart: ${what}. Running downloads are interrupted and the page is locked until everything is up again.`;
+        const done = answer => {
+          box.hidden = true;
+          document.body.classList.remove('modal-open');
+          document.removeEventListener('keydown', onKey);
+          resolve(answer);
+        };
+        const onKey = e => { if (e.key === 'Escape') done('stay'); };
+        document.getElementById('restart-ask-yes').onclick = () => done('yes');
+        document.getElementById('restart-ask-no').onclick = () => done('no');
+        document.getElementById('restart-ask-stay').onclick = () => done('stay');
+        document.addEventListener('keydown', onKey);
+        box.hidden = false;
+        document.body.classList.add('modal-open');
+        document.getElementById('restart-ask-yes').focus();
+      });
+    }
+
+    async function doSave() {
+      const diff = changedPayload();
+      for (const k of Object.keys(pendingRestart)) if (!(k in diff)) { delete pendingRestart[k]; delete pendingText[k]; }
+      if (!Object.keys(diff).length) { renderPending(); return; }
+      try {
+        let res = await postJson('/api/settings/check', diff);
+        if (!res.ok) {
+          // Invalid fields stay marked and unsaved, the other changes still count
+          showErrors(res.errors);
+          Object.keys(res.errors || {}).forEach(k => delete diff[k]);
+        }
+        // Which changes restart something: each one on its own
+        const now = {};
+        for (const [k, v] of Object.entries(diff)) {
+          const r = await postJson('/api/settings/check', { [k]: v });
+          if (!r.ok) continue;
+          if (!r.changed.length) { savedPayload[k] = v; continue; }
+          if (r.restart) { pendingRestart[k] = v; pendingText[k] = r.restart_text; }
+          else { now[k] = v; delete pendingRestart[k]; delete pendingText[k]; }
+        }
+        if (Object.keys(now).length) {
+          res = await postJson('/api/settings', now);
+          if (!res.ok) { showErrors(res.errors); }
+          else {
+            Object.assign(savedPayload, now);
+            savedCfg = await fetch('/api/settings').then(r => r.json());
+            showToast(Object.keys(pendingRestart).length ? 'Saved, the rest waits for the restart' : 'Saved', 'ok');
+          }
+        }
+        renderPending();
+      } catch (e) {
+        showToast('Not saved: Download Machine did not respond', 'err');
+      }
+    }
+
+    let saveQueue = Promise.resolve();
+    function autosave() { saveQueue = saveQueue.then(doSave); return saveQueue; }
+
+    // Save what waits and restart; resolves true once everything is up
+    async function applyPending() {
+      const res = await postJson('/api/settings', pendingRestart);
+      if (!res.ok) { showErrors(res.errors); return false; }
+      Object.assign(savedPayload, pendingRestart);
+      pendingRestart = {}; pendingText = {};
+      renderPending();
+      savedCfg = await fetch('/api/settings').then(r => r.json());
+      return res.applying ? waitForStack(res.applying) : true;
+    }
+
+    function discardPending() {
+      pendingRestart = {}; pendingText = {};
+      fillFields(savedCfg);
+      document.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+      renderPending();
+    }
+
+    // Leaving with changes that wait: "yes" applies them first, "no" drops them
+    async function leave(go) {
+      await saveQueue;  // a field just left may still be checked
+      if (!Object.keys(pendingRestart).length) { go(); return true; }
+      const answer = await askLeave();
+      if (answer === 'stay') return false;
+      if (answer === 'no') { discardPending(); go(); return true; }
+      if (await applyPending()) { go(); return true; }
+      return false;  // not everything came up: stay and show why
+    }
+
+    function onSettingChange(e) {
+      const el = e.target;
+      // JDownloader's settings, the dialogs switch and the token field save on their own
+      if ((el.closest('#jdownloader') && !el.dataset.setting) || el.id === 'vpn-token' || el.id.startsWith('toggle-')) return;
+      autosave();
+    }
+
+    document.querySelector('.settings-main').addEventListener('change', onSettingChange);
+    document.querySelector('.settings-main').addEventListener('input', e => e.target.classList.remove('invalid'));
+
+    // Links that leave the page (back to the dashboard, the live log)
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a || a.target === '_blank' || a.getAttribute('href').startsWith('#') || e.ctrlKey || e.metaKey) return;
+      if (!Object.keys(pendingRestart).length && !document.activeElement?.dataset?.setting) return;
+      e.preventDefault();
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();  // its change counts
+      setTimeout(() => leave(() => { pendingRestart = {}; location.href = a.href; }), 0);
+    });
+
+    // The browser's back button: a guard entry in the history catches it
+    let guarded = false;
+    function guardHistory() {
+      if (guarded) return;
+      history.pushState({ dmGuard: true }, '', location.href);
+      guarded = true;
+    }
+    window.addEventListener('popstate', async () => {
+      if (!guarded) return;
+      guarded = false;
+      if (!Object.keys(pendingRestart).length) { history.back(); return; }
+      const left = await leave(() => { pendingRestart = {}; history.back(); });
+      if (!left) guardHistory();
+    });
+
+    // Closing the tab or typing another address: browsers only allow their own question
+    window.addEventListener('beforeunload', e => {
+      if (Object.keys(pendingRestart).length) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    // ── Page lock while the containers restart ────────────────────────────────
+    let busyLocal = false;  // this page started a restart and waits for it
+
+    function showBusy(title, sub = 'The page unlocks once everything is up again') {
+      document.getElementById('busy-title').textContent = title;
+      document.getElementById('busy-sub').textContent = sub;
+      document.getElementById('busy-spinner').hidden = false;
+      document.getElementById('busy-close').hidden = true;
+      document.getElementById('busy-overlay').hidden = false;
+      document.body.classList.add('modal-open');
+    }
+    function closeBusy() {
+      document.getElementById('busy-overlay').hidden = true;
+      document.body.classList.remove('modal-open');
+    }
+    function busyFailed(msg) {
+      document.getElementById('busy-title').textContent = 'Not everything started';
+      document.getElementById('busy-sub').textContent = msg;
+      document.getElementById('busy-spinner').hidden = true;
+      document.getElementById('busy-close').hidden = false;
+    }
+
+    // Another tab, a restart or an update may restart the containers too
+    function renderStack(st) {
+      if (!st || busyLocal) return;
+      if (st.busy) showBusy((st.action || 'Restarting') + '…');
+      else if (!document.getElementById('busy-overlay').hidden && !document.getElementById('busy-spinner').hidden) closeBusy();
+    }
+
+    const UP_TIMEOUT_S = 240;
+    const CONTAINER_NAMES = { gluetun: 'the VPN (gluetun)', jdownloader: 'JDownloader', firefox: 'Firefox' };
+
+    // Wait for a restart this page started; appRestarts: the app itself restarts too
+    function waitForStack(text, appRestarts = false) {
+     return new Promise(resolve => {
+      busyLocal = true;
+      showBusy(text + '…');
+      const started = Date.now();
+      let sawDown = false;
+      const poll = () => fetch('/api/stack').then(r => r.json()).then(st => {
+        const secs = Math.round((Date.now() - started) / 1000);
+        if (appRestarts && !sawDown && secs < 4) return setTimeout(poll, 1000);  // the old process may still answer
+        if (st.busy) { showBusy(`${st.action || text}… (${secs}s)`); return setTimeout(poll, 2000); }
+        if (st.error) { busyLocal = false; busyFailed(st.error); resolve(false); return; }
+        // Up means every container runs and none is still starting its health check
+        const waiting = Object.entries(st.containers || {})
+          .filter(([, c]) => c.state !== 'running' || c.health === 'starting').map(([n]) => CONTAINER_NAMES[n] || n);
+        if (waiting.length && secs < UP_TIMEOUT_S) {
+          showBusy(`Waiting for ${waiting.join(', ')}… (${secs}s)`);
+          return setTimeout(poll, 2000);
+        }
+        busyLocal = false;
+        if (waiting.length) { busyFailed(`${waiting.join(', ')} not up after ${UP_TIMEOUT_S}s, see the live log`); resolve(false); return; }
+        closeBusy();
+        showToast(`Everything is up again (${secs}s)`, 'ok');
+        resolve(true);
+      }).catch(() => {
+        sawDown = true;
+        showBusy(appRestarts ? 'Download Machine is restarting…' : text + '…');
+        setTimeout(poll, 2000);
+      });
+      setTimeout(poll, 1500);
+     });
+    }
+
+    if (window.dmEvents) dmEvents.on('stack', renderStack);
+    fetch('/api/stack').then(r => r.json()).then(renderStack).catch(() => {});
+
+    // ── JDownloader settings (live from JDownloader, stored by JDownloader) ───
+    function setOptMsg(text, isErr = false) {
+      const el = document.getElementById('opt-msg');
+      el.textContent = text;
+      el.className = 'account-msg' + (isErr ? ' err' : '');
+    }
+
+    function renderJdOptions(options) {
+      const box = document.getElementById('jd-options');
+      if (!options.length) { box.innerHTML = '<div class="accounts-empty">JDownloader offers none of these settings</div>'; return; }
+      box.innerHTML = options.map(o => {
+        const control = o.kind === 'enum'
+          ? `<select class="input" onchange="setJdOption('${o.id}', this.value)">${o.choices.map(c =>
+              `<option value="${escAttr(c[0])}"${c[0] === o.value ? ' selected' : ''}>${escAttr(c[1])}</option>`).join('')}</select>`
+          : `<input class="input mono" type="number" min="${o.min ?? ''}" max="${o.max ?? ''}" value="${escAttr(o.value)}"
+               onchange="setJdOption('${o.id}', this.value)">`;
+        const help = o.doc && !/^https?:\/\/\S+$/.test(o.doc.trim())
+          ? ` <button class="help" type="button" data-help="${escAttr(o.doc)}" aria-label="Help">?</button>` : '';
+        return `<div class="row"><div><div class="row-key">${escAttr(o.label)}${help}</div></div>${control}</div>`;
+      }).join('');
+    }
+
+    function loadJdOptions() {
+      return fetch('/api/jd/options').then(r => r.json()).then(data => {
+        if (!data.ok) { document.getElementById('jd-options').innerHTML = `<div class="accounts-empty">${escAttr(data.error || 'Could not read the settings')}</div>`; return; }
+        renderJdOptions(data.options);
+      }).catch(() => { document.getElementById('jd-options').innerHTML = '<div class="accounts-empty">Could not read the settings</div>'; });
+    }
+
+    function setJdOption(id, value) {
+      setOptMsg('Saving in JDownloader…');
+      fetch('/api/jd/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, value }) })
+        .then(r => r.json())
+        .then(data => { if (!data.ok) throw new Error(data.error || 'Not saved'); renderJdOptions(data.options); setOptMsg('Saved in JDownloader'); })
+        .catch(err => { setOptMsg(err.message, true); loadJdOptions(); });
+    }
+
+    // ── Archive passwords (live from JDownloader) ─────────────────────────────
+    function setPwMsg(text, isErr = false) {
+      const el = document.getElementById('pw-msg');
+      el.textContent = text;
+      el.className = 'account-msg' + (isErr ? ' err' : '');
+    }
+
+    function renderPasswords(passwords) {
+      const list = document.getElementById('passwords-list');
+      if (!passwords.length) { list.innerHTML = '<div class="accounts-empty">No archive passwords in JDownloader</div>'; return; }
+      list.innerHTML = passwords.map((p, i) => `<div class="password-row">
+          <span class="password-value mono">${escAttr(p)}</span>
+          <button class="btn btn-danger btn-sm" type="button" onclick="removePassword(${i})">Remove</button>
+        </div>`).join('');
+      list.dataset.passwords = JSON.stringify(passwords);
+    }
+
+    function loadPasswords() {
+      return fetch('/api/jd/passwords').then(r => r.json()).then(data => {
+        if (!data.ok) { document.getElementById('passwords-list').innerHTML = `<div class="accounts-empty">${escAttr(data.error || 'Could not read the passwords')}</div>`; return; }
+        renderPasswords(data.passwords);
+      }).catch(() => { document.getElementById('passwords-list').innerHTML = '<div class="accounts-empty">Could not read the passwords</div>'; });
+    }
+
+    function changePassword(action, password) {
+      return fetch('/api/jd/passwords', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, password }) })
+        .then(r => r.json())
+        .then(data => { if (!data.ok) throw new Error(data.error || 'Failed'); renderPasswords(data.passwords); return data; });
+    }
+
+    function addPassword() {
+      const input = document.getElementById('pw-new');
+      if (!input.value) { setPwMsg('Enter a password', true); return; }
+      const btn = document.getElementById('btn-pw-add');
+      btn.disabled = true;
+      changePassword('add', input.value)
+        .then(() => { input.value = ''; setPwMsg('Added to JDownloader'); })
+        .catch(err => setPwMsg(err.message, true))
+        .finally(() => { btn.disabled = false; });
+    }
+
+    function removePassword(index) {
+      const passwords = JSON.parse(document.getElementById('passwords-list').dataset.passwords || '[]');
+      const password = passwords[index];
+      if (password === undefined || !confirm('Remove this archive password from JDownloader?')) return;
+      changePassword('remove', password)
+        .then(() => setPwMsg('Removed from JDownloader'))
+        .catch(err => setPwMsg(err.message, true));
+    }
+
+    // ── Premium accounts (live from JDownloader) ──────────────────────────────
+    function fmtBytes(n) {
+      if (n == null || n < 0) return 'unlimited';
+      const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0;
+      while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+      return `${n.toFixed(n < 10 && i ? 1 : 0)} ${u[i]}`;
+    }
+
+    function accountStatus(a) {
+      if (!a.enabled) return { cls: 'off', text: 'Disabled' };
+      if (a.ok === false) return { cls: 'err', text: a.error || a.error_type || 'Invalid' };
+      if (a.ok === null) return { cls: 'wait', text: 'Not checked yet' };
+      const parts = ['Valid'];
+      if (a.valid_until > 0) parts.push('until ' + new Date(a.valid_until).toLocaleDateString());
+      if (a.traffic_left >= 0) parts.push(fmtBytes(a.traffic_left) + ' traffic left');
+      return { cls: 'ok', text: parts.join(', ') };
+    }
+
+    function setAccMsg(text, isErr = false) {
+      const el = document.getElementById('acc-msg');
+      el.textContent = text;
+      el.className = 'account-msg' + (isErr ? ' err' : '');
+    }
+
+    function loadAccounts() {
+      const list = document.getElementById('accounts-list');
+      return fetch('/api/jd/accounts').then(r => r.json()).then(data => {
+        if (!data.ok) { list.innerHTML = `<div class="accounts-empty">${escAttr(data.error || 'Could not read the accounts')}</div>`; return; }
+        if (!data.accounts.length) { list.innerHTML = '<div class="accounts-empty">No premium accounts in JDownloader</div>'; return; }
+        list.innerHTML = data.accounts.map(a => {
+          const st = accountStatus(a);
+          return `<div class="account-row">
+            <div class="account-main"><span class="account-hoster">${escAttr(a.hoster)}</span>
+              <span class="account-user">${escAttr(a.username)}</span></div>
+            <div class="account-status ${st.cls}">${escAttr(st.text)}</div>
+            <div class="account-actions">
+              <button class="btn btn-quiet btn-sm" type="button" onclick="accountAction(${a.uuid}, 'refresh')" title="Let JDownloader check the account again">Recheck</button>
+              <button class="btn btn-quiet btn-sm" type="button" onclick="accountAction(${a.uuid}, '${a.enabled ? 'disable' : 'enable'}')">${a.enabled ? 'Disable' : 'Enable'}</button>
+              <button class="btn btn-danger btn-sm" type="button" onclick="accountAction(${a.uuid}, 'remove', '${escAttr(a.username)}')">Remove</button>
+            </div></div>`;
+        }).join('');
+      }).catch(() => { list.innerHTML = '<div class="accounts-empty">Could not read the accounts</div>'; });
+    }
+
+    function loadHosters() {
+      fetch('/api/jd/hosters').then(r => r.json()).then(data => {
+        if (!data.ok) return;
+        document.getElementById('acc-hosters').innerHTML = data.hosters.map(h => `<option value="${escAttr(h)}">`).join('');
+      }).catch(() => {});
+    }
+
+    function addAccount() {
+      const hoster = document.getElementById('acc-hoster').value.trim();
+      const username = document.getElementById('acc-user').value.trim();
+      const password = document.getElementById('acc-pass').value;
+      if (!hoster || !username) { setAccMsg('Enter the hoster and the username', true); return; }
+      const btn = document.getElementById('btn-acc-add');
+      btn.disabled = true;
+      setAccMsg('Adding, JDownloader is checking the account…');
+      fetch('/api/jd/accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hoster, username, password }) })
+        .then(r => r.json())
+        .then(data => {
+          if (!data.ok) throw new Error(data.error || 'Not added');
+          const a = data.account || {};
+          document.getElementById('acc-pass').value = '';
+          if (a.ok === false) setAccMsg(`Added, but JDownloader reports: ${a.error || a.error_type}`, true);
+          else if (a.ok === null) setAccMsg('Added. JDownloader has not finished checking it yet');
+          else { setAccMsg('Added, the account is valid'); document.getElementById('acc-user').value = ''; document.getElementById('acc-hoster').value = ''; }
+        })
+        .catch(err => setAccMsg(err.message, true))
+        .finally(() => { btn.disabled = false; loadAccounts(); });
+    }
+
+    function accountAction(uuid, action, name = '') {
+      if (action === 'remove' && !confirm(`Remove the account ${name} from JDownloader?`)) return;
+      fetch(`/api/jd/accounts/${uuid}/${action}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+          if (!data.ok) throw new Error(data.error || 'Failed');
+          setAccMsg(action === 'refresh' ? 'JDownloader is checking the account again…' : '');
+        })
+        .catch(err => setAccMsg(err.message, true))
+        .finally(() => setTimeout(loadAccounts, action === 'refresh' ? 4000 : 300));
+    }
+
+    // ── Restart everything ────────────────────────────────────────────────────
+    function restartAll() {
+      if (!confirm('Restart everything? Running downloads are interrupted.')) return;
+      fetch('/api/system/restart', { method: 'POST' }).catch(() => {});
+      // Download Machine goes away for a moment, then starts the containers again
+      waitForStack('Restarting everything', true);
+    }
+
+    function showVpnType() {
+      const type = document.getElementById('s-vpn_type').value;
+      document.querySelectorAll('[data-vpn-type]').forEach(el => { el.hidden = el.dataset.vpnType !== type; });
+    }
+
+    function fetchWireguardKey() {
+      const token = document.getElementById('vpn-token').value.trim();
+      const hint = document.getElementById('vpn-token-hint');
+      if (!token) { hint.textContent = 'Paste an access token first.'; return; }
+      const btn = document.getElementById('btn-token');
+      btn.disabled = true; hint.textContent = 'Asking NordVPN…';
+      fetch('/api/vpn/wireguard-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
+        .then(r => r.json())
+        .then(data => {
+          if (!data.ok) throw new Error(data.error || 'No key received');
+          document.getElementById('s-wireguard_private_key').value = data.key;
+          document.getElementById('vpn-token').value = '';
+          hint.textContent = 'Got the key. You can revoke the token now.';
+          autosave();
+        })
+        .catch(err => { hint.textContent = err.message; })
+        .finally(() => { btn.disabled = false; });
+    }
+
+    function toggleSecret(id, btn) {
+      const input = document.getElementById(id);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    }
+
+    function escAttr(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // ── Placeholder help ──────────────────────────────────────────────────────
+    function openPlaceholderHelp() {
+      document.getElementById('placeholder-help').hidden = false;
+      document.body.classList.add('modal-open');
+      document.querySelector('#placeholder-help .modal-close').focus();
+    }
+    function closePlaceholderHelp() {
+      document.getElementById('placeholder-help').hidden = true;
+      document.body.classList.remove('modal-open');
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !document.getElementById('placeholder-help').hidden) closePlaceholderHelp();
+    });
+
+    // ── Plex login ────────────────────────────────────────────────────────────
+    function renderPlex(p) {
+      document.getElementById('plex-dot').className = 'vpn-dot ' + (p.ok ? 'running' : 'stopped');
+      document.getElementById('plex-status').textContent = p.ok ? `Connected to ${p.server}` : p.error;
+    }
+    function checkPlex(btn) {
+      btn.disabled = true;
+      fetch('/api/plex/check', { method: 'POST' }).then(r => r.json()).then(renderPlex)
+        .catch(() => showToast('Could not check Plex', 'err')).finally(() => { btn.disabled = false; });
+    }
+    fetch('/api/plex').then(r => r.json()).then(renderPlex).catch(() => {});
+
+    // ── TMDB key ──────────────────────────────────────────────────────────────
+    function renderMetadata(m) {
+      document.getElementById('meta-dot').className = 'vpn-dot ' + (m.ok ? 'running' : 'stopped');
+      document.getElementById('meta-status').textContent = m.ok ? 'Key works' : m.error;
+    }
+    function checkMetadata(btn) {
+      btn.disabled = true;
+      fetch('/api/metadata/check', { method: 'POST' }).then(r => r.json()).then(renderMetadata)
+        .catch(() => showToast('Could not check TMDB', 'err')).finally(() => { btn.disabled = false; });
+    }
+    fetch('/api/metadata').then(r => r.json()).then(renderMetadata).catch(() => {});
+    if (window.dmEvents) dmEvents.on('metadata', renderMetadata);
+    if (window.dmEvents) dmEvents.on('plex', renderPlex);
+
+    loadSettings();
+    loadJdOptions();
+    loadPasswords();
+    loadAccounts();
+    loadHosters();
+  </script>
+</body>
+</html>

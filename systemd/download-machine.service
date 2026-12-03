@@ -1,0 +1,20 @@
+[Unit]
+Description=Download Machine (web UI, JDownloader automation, container stack)
+Documentation=https://github.com/Evilcat182/download-machine
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/download-machine/app
+ExecStart=/opt/download-machine/venv/bin/python -m dm
+Environment=PYTHONUNBUFFERED=1
+# Behind nginx on port 80 (/, /firefox/, /jdownloader/)
+Environment=DM_HOST=127.0.0.1
+Environment=DM_PORT=8081
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

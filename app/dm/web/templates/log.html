@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#172026" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#e9eff1" media="(prefers-color-scheme: light)">
+  <title>Download Machine log</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="no-tabbar log-page">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="btn btn-quiet btn-sm btn-icon" title="Back to dashboard" aria-label="Back to dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </a>
+      <h1 class="topbar-title"><span class="live-dot" id="live-dot" aria-hidden="true"></span>Live log</h1>
+      <span class="topbar-spacer"></span>
+      <div class="log-tools">
+        <select class="input log-filter" id="log-filter" onchange="setSource(this.value)" aria-label="Show log of">
+          <option value="all">All sources</option>
+          <option value="app">Download Machine</option>
+          <option value="gluetun">gluetun (VPN)</option>
+          <option value="jdownloader">JDownloader</option>
+          <option value="firefox">Firefox</option>
+        </select>
+        <input class="input log-search" id="log-search" type="search" placeholder="Search" autocomplete="off" spellcheck="false"
+               oninput="setSearch(this.value)" aria-label="Search the log">
+        <button class="btn btn-quiet btn-sm" onclick="clearLog()" title="Clear the lines shown here">Clear</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="log-main">
+    <div id="log-output" role="log" aria-live="polite"></div>
+    <button class="btn btn-primary btn-sm log-follow" id="log-follow" onclick="follow()" hidden>Jump to the newest lines</button>
+  </main>
+
+  <script src="/static/notify.js"></script>
+  <script>
+    // App lines (source "app") and the containers' lines (gluetun, jdownloader, firefox)
+    const MAX_LINES = 3000;
+    const output = document.getElementById('log-output');
+    const followBtn = document.getElementById('log-follow');
+    let lastId = 0;
+    let source = 'all';
+    let search = '';
+    try { source = sessionStorage.getItem('dm-log-filter') || 'all'; } catch (e) {}
+    document.getElementById('log-filter').value = source;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function visible(line) {
+      return (source === 'all' || line.dataset.source === source)
+          && (!search || line.dataset.text.includes(search));
+    }
+
+    function refilter() {
+      for (const line of output.children) line.hidden = !visible(line);
+      follow();
+    }
+
+    function setSource(value) {
+      source = value;
+      try { sessionStorage.setItem('dm-log-filter', value); } catch (e) {}
+      refilter();
+    }
+
+    function setSearch(value) { search = value.trim().toLowerCase(); refilter(); }
+
+    function clearLog() { output.innerHTML = ''; followBtn.hidden = true; }
+
+    function atBottom() { return output.scrollHeight - output.scrollTop <= output.clientHeight + 8; }
+
+    function follow() { output.scrollTop = output.scrollHeight; followBtn.hidden = true; }
+
+    function append(entries) {
+      if (!entries.length) return;
+      const stick = atBottom();
+      for (const e of entries) {
+        if (e.id <= lastId) continue;
+        const src = e.source || 'app';
+        const line = document.createElement('div');
+        line.className = 'log-line log-' + e.type;
+        line.dataset.source = src;
+        line.dataset.text = `${src} ${e.prefix || ''} ${e.message}`.toLowerCase();
+        const tag = src !== 'app' ? `<span class="log-source log-source-${escHtml(src)}">${escHtml(src)}</span>` : '';
+        const prefix = e.prefix ? `<span class="log-prefix">${escHtml(e.prefix)}</span>` : '';
+        const label = e.type === 'error' && src === 'app' ? 'Error: ' : '';
+        line.innerHTML = `<span class="log-ts">${escHtml(e.ts)}</span>${tag}${prefix}<span class="log-msg">${label}${escHtml(e.message)}</span>`;
+        line.hidden = !visible(line);
+        output.appendChild(line);
+        lastId = e.id;
+      }
+      while (output.childElementCount > MAX_LINES) output.firstElementChild.remove();
+      if (stick) follow(); else followBtn.hidden = false;
+    }
+
+    output.addEventListener('scroll', () => { if (atBottom()) followBtn.hidden = true; });
+
+    // Live: the server pushes new lines; after (re)connecting, catch up on missed ones
+    // Uses the shared live connection from /static/notify.js
+    function connect() {
+      const dot = document.getElementById('live-dot');
+      dmEvents.on('hello', () => {
+        dot.classList.remove('off');
+        fetch('/api/logs?after=' + lastId).then(r => r.json()).then(append).catch(() => {});
+      });
+      dmEvents.on('log', entry => append([entry]));
+      dmEvents.source.addEventListener('error', () => dot.classList.add('off'));  // reconnects by itself
+    }
+    connect();
+  </script>
+</body>
+</html>
