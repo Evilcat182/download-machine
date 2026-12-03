@@ -283,6 +283,8 @@ a { color: inherit; }
   transition: opacity .2s, border-color .2s;
 }
 .scan-item.low-confidence { border-left: 3px solid var(--warn); }
+.scan-item.no-video { border-left: 3px solid var(--danger); }
+.scan-item.settling { opacity: .5; }
 .scan-item.organized { opacity: .6; border-color: color-mix(in srgb, var(--done) 45%, transparent); }
 .scan-item.has-error { border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
 
@@ -864,6 +866,15 @@ body.modal-open { overflow: hidden; }
 
 /* Link grabber */
 .dl-head-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Two-way choice (YouTube: video or audio) */
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line); }
+.seg button { min-height: 26px; padding: 0 10px; border: 0; border-radius: calc(var(--r-sm) - 2px); background: transparent;
+  color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.seg button:hover:not(:disabled):not(.on) { color: var(--text-1); }
+.seg button.on { background: var(--signal); color: var(--signal-ink); }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.grab-link.is-skipped { opacity: .45; }
+.grab-link.is-skipped .grab-link-name { text-decoration: line-through; }
 .org-hint a { color: var(--signal-tx); font-weight: 600; text-underline-offset: 3px; }
 .grab-add { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 4px; }
 .grab-add textarea { flex: 1; min-width: 0; resize: none; min-height: 42px; line-height: 1.5; padding-top: 10px; padding-bottom: 10px; }
@@ -995,5 +1006,8 @@ body:not([data-toggles]) .auto-switch .switch { opacity: .3; }
 /* Changes that wait for a restart until the page is left */
 .pending-bar { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 0px) + 16px); transform: translateX(-50%); z-index: 150;
   max-width: min(640px, calc(100vw - 32px)); padding: 10px 16px; border-radius: var(--r-lg);
-  background: var(--signal-bg); color: var(--signal-tx); border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent);
-  box-shadow: var(--shadow); font-size: 13.5px; }
+  background: color-mix(in srgb, var(--signal) 14%, var(--surface)); color: var(--signal-tx); border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent);
+  box-shadow: var(--shadow); font-size: 13.5px;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+.pending-bar[hidden] { display: none; }
+.pending-actions { display: flex; gap: 8px; margin-left: auto; }

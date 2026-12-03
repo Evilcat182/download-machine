@@ -267,6 +267,15 @@
                 <span class="slider"></span>
               </span>
             </label>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-youtube_mode">YouTube downloads</label> <button class="help" type="button" data-help="What a YouTube link downloads: the best video or only the audio. Thumbnail, description and subtitles are left out. Each video in the link grabber can be switched." aria-label="Help">?</button>
+              </div>
+              <select class="input" id="s-youtube_mode" data-setting="youtube_mode">
+                <option value="video">Video</option>
+                <option value="audio">Audio</option>
+              </select>
+            </div>
             <div id="jd-options"><div class="accounts-empty">Loading…</div></div>
             <div class="account-msg" id="opt-msg" role="status" aria-live="polite"></div>
           </div>
@@ -586,7 +595,13 @@
 
   <div class="help-pop" id="help-pop" role="tooltip" hidden></div>
 
-  <div class="pending-bar" id="pending-bar" role="status" aria-live="polite" hidden></div>
+  <div class="pending-bar" id="pending-bar" hidden>
+    <span id="pending-text" role="status" aria-live="polite"></span>
+    <span class="pending-actions">
+      <button class="btn btn-quiet btn-sm" id="pending-discard" type="button">Discard</button>
+      <button class="btn btn-primary btn-sm" id="pending-save" type="button">Save and restart</button>
+    </span>
+  </div>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
@@ -861,8 +876,9 @@
 
     // ── Saving ────────────────────────────────────────────────────────────────
     // A change that needs no restart is saved right away. One that restarts
-    // something (containers recreated, shares remounted) waits; when you leave
-    // the page you're asked once: save and restart, discard, or stay.
+    // something (containers recreated, shares remounted) waits for the Save
+    // button in the bar; leaving the page with such changes asks once: save
+    // and restart, discard, or stay.
     let pendingRestart = {};   // key -> value waiting for the restart
     let pendingText = {};      // key -> what saving it restarts
 
@@ -872,8 +888,10 @@
       bar.hidden = !n;
       if (n) {
         const what = [...new Set(Object.values(pendingText))].join(', ').toLowerCase();
-        bar.textContent = `${n} change${n !== 1 ? 's' : ''} need${n === 1 ? 's' : ''} a restart (${what}). ` +
-          'You will be asked when you leave this page.';
+        document.getElementById('pending-save').title = `Restarts: ${what}`;
+        document.getElementById('pending-text').textContent =
+          `${n} unsaved change${n !== 1 ? 's' : ''} · needs a restart`;
+        document.getElementById('pending-text').title = `Saving restarts: ${what}`;
         guardHistory();
       }
     }
@@ -957,6 +975,27 @@
       document.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
       renderPending();
     }
+
+    // The bar's buttons; a field still being typed in counts first
+    async function settlePending() {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      await new Promise(r => setTimeout(r, 0));
+      await saveQueue;
+    }
+    document.getElementById('pending-save').addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        await settlePending();
+        if (Object.keys(pendingRestart).length) await applyPending();
+      } catch (err) {
+        showToast('Not saved: Download Machine did not respond', 'err');
+      } finally { btn.disabled = false; }
+    });
+    document.getElementById('pending-discard').addEventListener('click', async () => {
+      await settlePending();
+      discardPending();
+    });
 
     // Leaving with changes that wait: "yes" applies them first, "no" drops them
     async function leave(go) {
