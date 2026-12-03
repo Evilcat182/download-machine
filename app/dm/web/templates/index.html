@@ -838,6 +838,13 @@
     const grabStart = (uuid, btn) => grabAction(`/api/grabber/${uuid}/start`, 'POST', btn);
     const grabRemove = (uuid, btn) => { if (confirm('Remove this package from the link grabber?')) grabAction(`/api/grabber/${uuid}`, 'DELETE', btn); };
     const grabRemoveLink = (uuid, btn) => grabAction(`/api/grabber/links/${uuid}`, 'DELETE', btn);
+    function grabYoutube(uuid, mode, btn) {
+      const pkg = (grabData.packages || []).find(p => p.uuid === uuid);
+      if (pkg && pkg.youtube) { pkg.youtube.mode = mode; renderGrabber(grabData); }  // right away, the server confirms
+      fetch(`/api/grabber/${uuid}/youtube`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) })
+        .then(r => r.json()).then(d => { if (!d.ok) throw new Error(d.error || 'Not changed'); })
+        .catch(err => grabHint(err.message, true));
+    }
     const grabAll = (method, btn) => grabAction('/api/grabber' + (method === 'POST' ? '/start' : ''), method, btn)
       .finally(() => { btn.disabled = false; });
     const grabStartAll = btn => grabAll('POST', btn);
@@ -867,17 +874,33 @@
       list.innerHTML = pkgs.map(pkg => {
         const open = grabOpen.has(pkg.uuid);
         const name = escHtml(pkg.name || 'Unknown');
-        const meta = [
+        // YouTube: only the chosen video or audio file is downloaded
+        const yt = pkg.youtube, chosen = yt && yt[yt.mode];
+        const meta = (yt ? [
+          chosen ? chosen.name.replace(/^.*\(([^()]*)\)\.[^.]+$/, '$1') : `No ${yt.mode} file`,
+          chosen && chosen.bytes_total ? fmtBytes(chosen.bytes_total) : '',
+          'YouTube',
+        ] : [
           `${pkg.child_count} link${pkg.child_count === 1 ? '' : 's'}`,
           pkg.bytes_total ? fmtBytes(pkg.bytes_total) : '',
           (pkg.hosts || []).join(', '),
-        ].filter(Boolean).map(t => `<span>${escHtml(t)}</span>`).join('');
-        const state = pkg.offline ? `<span class="tag err">${pkg.offline} offline</span>`
-                    : pkg.unknown ? `<span class="tag">Checking ${pkg.unknown}</span>` : '<span class="tag ok">Online</span>';
+        ]).filter(Boolean).map(t => `<span>${escHtml(t)}</span>`).join('');
+        let state;
+        if (yt) {
+          const [cls, label] = chosen ? (AVAIL[chosen.availability] || ['', chosen.availability]) : ['err', 'Missing'];
+          state = `<span class="tag ${cls}">${escHtml(label)}</span>`;
+        } else {
+          state = pkg.offline ? `<span class="tag err">${pkg.offline} offline</span>`
+                : pkg.unknown ? `<span class="tag">Checking ${pkg.unknown}</span>` : '<span class="tag ok">Online</span>';
+        }
+        const ytSwitch = yt ? `<div class="seg" role="radiogroup" aria-label="Download video or audio of ${name}">${['video', 'audio'].map(m =>
+          `<button type="button" role="radio" aria-checked="${yt.mode === m}" class="${yt.mode === m ? 'on' : ''}"${yt[m] ? '' : ' disabled title="JDownloader found no ' + m + ' file"'}
+             onclick="grabYoutube(${pkg.uuid},'${m}',this)">${m === 'video' ? 'Video' : 'Audio'}</button>`).join('')}</div>` : '';
         const links = open ? `<div class="grab-links">${(pkg.links || []).map(l => {
           const [cls, label] = AVAIL[l.availability] || ['', l.availability];
           const lname = escHtml(l.name || l.url || '?');
-          return `<div class="grab-link">
+          const skipped = yt && (!chosen || chosen.uuid !== l.uuid);
+          return `<div class="grab-link${skipped ? ' is-skipped' : ''}"${skipped ? ' title="Not downloaded"' : ''}>
               <span class="grab-link-name" title="${escHtml(l.url || '')}">${lname}</span>
               <span class="grab-link-meta">${l.bytes_total ? escHtml(fmtBytes(l.bytes_total)) : ''}</span>
               <span class="tag ${cls}">${escHtml(label)}</span>
@@ -896,6 +919,7 @@
           <div class="lane-bottom">
             <div class="lane-meta">${meta}</div>
             <div class="lane-actions">
+              ${ytSwitch}
               <button class="btn btn-quiet btn-sm" onclick="grabStart(${pkg.uuid},this)" title="Move to the download list and start">${ICON.play}Start</button>
               <button class="btn btn-danger btn-sm btn-icon" onclick="grabRemove(${pkg.uuid},this)" title="Remove from the link grabber" aria-label="Remove ${name}">${ICON.trash}</button>
             </div>

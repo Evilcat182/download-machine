@@ -261,6 +261,11 @@ def _is_video(path: Path) -> bool:
     return path.suffix.lower() in settings.get("video_extensions")
 
 
+def has_video(root: Path) -> bool:
+    """Whether the folder holds a video to sort (an audio download doesn't)."""
+    return any(_is_video(f) for f in _files(root, _excluded(root)))
+
+
 def _excluded(root: Path) -> set[Path]:
     """Files and folders matching the "Skipped files" rules (one walk)."""
     rules = settings.get("organizer_excludes")

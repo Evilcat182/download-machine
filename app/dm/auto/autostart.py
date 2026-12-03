@@ -8,6 +8,7 @@ import threading
 import time
 
 from dm import settings
+from dm.auto import grabber
 from dm.jd import api, session
 from dm.jd.api import JdError
 from dm.log import Logger
@@ -27,6 +28,13 @@ _handled: set[int] = set()       # started or skipped, the link grabber is trans
 def _skip_reason(pkg: dict) -> str | None:
     if {h.lower() for h in pkg.get("hosts") or []} & DUMMY_HOSTS:
         return "placeholder link (the crawler could not resolve it)"
+    links = api.grabber_links([pkg.get("uuid")])
+    if grabber.is_youtube(links):  # only the chosen file counts
+        kind = grabber.mode(pkg.get("uuid"))
+        chosen = grabber.pick(links, kind)
+        if not chosen:
+            return f"no {kind} file found"
+        return "the file is offline" if chosen.get("availability") == "OFFLINE" else None
     if pkg.get("offlineCount", 0):
         return f"{pkg['offlineCount']} link(s) offline"
     if not pkg.get("bytesTotal") and not pkg.get("onlineCount"):
@@ -43,7 +51,8 @@ def check():
         log.debug(f"Reading the link grabber failed: {exc}")
         return
     now = time.monotonic()
-    waiting = started = False
+    waiting = False
+    ready = []
     for pkg in packages:
         uid, name = pkg.get("uuid"), pkg.get("name", "?")
         if uid in _handled:
@@ -58,20 +67,18 @@ def check():
         if reason:
             notify("warning", f"Not started: {name}", reason.capitalize(), "[Autostart]")
             continue
+        ready.append((uid, name))
+    # Move them and make sure downloads run ("Start downloads automatically"
+    # also starts them, the controller may be stopped)
+    for uid, name in ready:
         try:
-            api.move_to_downloads([uid])
-            log.info(f"Moved to the download list: {name}")
-            started = True
+            problems = grabber.start([uid])
+            if problems:
+                notify("warning", f"Not started: {name}", problems[0], "[Autostart]")
+            else:
+                log.info(f"Moved to the download list: {name}")
         except JdError as exc:
             notify("error", f"Not started: {name}", f"Moving it to the download list failed: {exc}", "[Autostart]")
-    # "Start downloads automatically" also starts them, the controller may be stopped
-    if started:
-        try:
-            if api.controller_state() != "RUNNING":
-                api.start()
-                log.info("Downloads started")
-        except JdError as exc:
-            log.error(f"Starting the downloads failed: {exc}")
     # Forget packages that left the link grabber
     present = {pkg.get("uuid") for pkg in packages}
     _handled.intersection_update(present)

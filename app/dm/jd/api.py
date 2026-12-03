@@ -178,6 +178,10 @@ def move_to_downloads(package_ids: list[int]):
     call("linkgrabberv2/moveToDownloadlist", [], package_ids)
 
 
+def move_links_to_downloads(link_ids: list[int]):
+    call("linkgrabberv2/moveToDownloadlist", link_ids, [])
+
+
 # ── Dialogs ──────────────────────────────────────────────────────────────────
 def dialogs() -> list[int]:
     data = call("dialogs/list")

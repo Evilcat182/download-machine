@@ -9,8 +9,9 @@ Event based, no polling and no scan button. The list is rebuilt when
 
 Folders JDownloader is still downloading or extracting are left out, and so
 are folders with unfinished downloads (*.part) in case JDownloader can't be
-asked. Each folder shows what its name says plus what its main video file
-says (resolution, codecs; see dm.library.mediainfo).
+asked, and folders without a video (an audio download stays where it is).
+Each folder shows what its name says plus what its main video file says
+(resolution, codecs; see dm.library.mediainfo).
 """
 import threading
 from pathlib import Path
@@ -56,6 +57,8 @@ def _item(folder: Path, confidence: set) -> dict | None:
     if any(f.suffix.lower() == ".part" for f in files):
         return None  # still downloading
     videos = [f for f in files if organizer._is_video(f)]
+    if not videos:
+        return None  # nothing to sort, e.g. a YouTube audio download
     info = names.guess(folder.name)
     tech, main = {}, None
     if videos:

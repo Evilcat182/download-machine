@@ -48,8 +48,10 @@ def check():
         if not path or not Path(path).is_dir():
             notify("warning", f"Download finished: {name}", f"but its folder '{path}' doesn't exist", "[Finished]")
             continue
-        organize = settings.toggle("downloads").is_set()
-        notify("info", f"Download finished: {name}", "Organizing…" if organize else "", "[Finished]")
+        if not organizer.has_video(Path(path)):  # e.g. a YouTube audio download
+            notify("success", f"Download finished: {name}", "No video in it, it stays in the downloads folder", "[Finished]")
+            continue
+        notify("info", f"Download finished: {name}", "Organizing…", "[Finished]")
         organizer.submit(path)
 
 

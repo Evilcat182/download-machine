@@ -68,6 +68,8 @@ _SCHEMA: dict[str, tuple] = {
     "delete_source": (False, bool, "live", {"toggle": True}),
     "dialogs":       (True,  bool, "live", {"toggle": True}),
     "scrape":        (False, bool, "live", {"toggle": True}),
+    # What a YouTube link downloads unless chosen otherwise on the dashboard
+    "youtube_mode":  ("video", str, "live", {"choices": ["video", "audio"]}),
     # VPN account (gluetun)
     "vpn_type":              ("wireguard", str, "stack", {"choices": ["wireguard", "openvpn"]}),
     "wireguard_private_key": ("", str, "stack", {}),

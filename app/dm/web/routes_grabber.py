@@ -32,12 +32,12 @@ def api_grabber_add():
 
 
 def _start(uuids: list[int]):
-    """Move packages to the download list and make sure downloads run."""
-    jd.move_to_downloads(uuids)
-    if jd.controller_state() != "RUNNING":
-        jd.start()
+    """Move packages to the download list and make sure downloads run (a
+    YouTube package: only the chosen video or audio file)."""
+    problems = grabber.start(uuids)
     from dm.auto import monitor
     monitor.throttle.trigger()
+    return problems
 
 
 def _all_packages() -> list[int]:
@@ -47,8 +47,21 @@ def _all_packages() -> list[int]:
 @app.route("/api/grabber/<int:uuid>/start", methods=["POST"])
 @jd_route
 def api_grabber_start(uuid: int):
-    _start([uuid])
+    problems = _start([uuid])
+    if problems:
+        return fail(problems[0])
     log.info(f"Link grabber package {uuid} moved to the download list")
+    return _done()
+
+
+@app.route("/api/grabber/<int:uuid>/youtube", methods=["POST"])
+@jd_route
+def api_grabber_youtube(uuid: int):
+    """Video or audio for a YouTube package."""
+    value = (request.get_json(silent=True) or {}).get("mode")
+    if value not in grabber.MODES:
+        return fail("Choose video or audio")
+    grabber.set_mode(uuid, value)
     return _done()
 
 
@@ -56,9 +69,11 @@ def api_grabber_start(uuid: int):
 @jd_route
 def api_grabber_start_all():
     uuids = _all_packages()
+    problems = _start(uuids) if uuids else []
     if uuids:
-        _start(uuids)
         log.info(f"All {len(uuids)} link grabber packages moved to the download list")
+    if problems:
+        return fail("Not started: " + "; ".join(problems))
     return _done(count=len(uuids))
 
 
