@@ -23,7 +23,16 @@ function connect() {
     broadcast({ type: 'event', topic, data });
   }));
   es.addEventListener('open', () => { open = true; broadcast({ type: 'state', state: 'open' }); });
-  es.addEventListener('error', () => { open = false; broadcast({ type: 'state', state: 'error' }); });
+  es.addEventListener('error', () => {
+    open = false;
+    broadcast({ type: 'state', state: 'error' });
+    // EventSource retries a dropped stream by itself, but gives up for good on
+    // an error answer (nginx's 502 while Download Machine restarts): start over
+    if (es && es.readyState === EventSource.CLOSED) {
+      const dead = es;
+      setTimeout(() => { if (es === dead && ports.size) connect(); }, 3000);
+    }
+  });
 }
 
 function join(port) {

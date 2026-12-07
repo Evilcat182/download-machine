@@ -7,7 +7,7 @@
   // connections per server and every stream holds one for good, so a few open
   // tabs would stall all other requests and pages would hang. Browsers without
   // SharedWorker (Chrome on Android) open one stream per tab.
-  const TOPICS = ['hello', 'log', 'notify', 'downloads', 'progress', 'stack', 'jd', 'vpn', 'grabber', 'toggles', 'plex', 'library', 'metadata', 'notifications'];
+  const TOPICS = ['hello', 'log', 'notify', 'downloads', 'progress', 'stack', 'jd', 'vpn', 'grabber', 'toggles', 'plex', 'library', 'metadata', 'encode', 'notifications'];
   const listeners = {};                 // topic -> [fn]
   const stateFns = { open: [], error: [] };
 
@@ -26,12 +26,15 @@
       dispatch(topic, data);
     }));
     es.addEventListener('open', () => emitState('open'));
-    es.addEventListener('error', () => emitState('error'));
+    es.addEventListener('error', () => {
+      emitState('error');
+      if (es.readyState === EventSource.CLOSED) setTimeout(ownStream, 3000);  // gave up on an error answer
+    });
   }
 
   let shared = null;
   if ('SharedWorker' in window) {
-    try { shared = new SharedWorker('/static/events-worker.js?v=6', { name: 'dm-events' }); } catch (e) { shared = null; }
+    try { shared = new SharedWorker('/static/events-worker.js?v=7', { name: 'dm-events' }); } catch (e) { shared = null; }
   }
   if (shared) {
     const port = shared.port;

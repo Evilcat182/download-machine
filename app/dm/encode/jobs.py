@@ -447,6 +447,11 @@ def finish(job_id: str, worker: str, size: int) -> dict:
         _job_done(job, False, kept="the encoded file was not smaller")
         return {"ok": True, "kept": "not smaller"}
     target = video.with_suffix(".mkv")
+    try:  # keep the owner (JDownloader's files belong to uid 1000)
+        st = video.stat()
+        os.chown(part, st.st_uid, st.st_gid)
+    except OSError:
+        pass
     os.replace(part, target)
     if target != video:
         try:
