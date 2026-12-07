@@ -26,7 +26,8 @@ setup_deb_based() {
   # rclone + fuse3: SMB shares mounted in userspace (works unprivileged)
   # libmediainfo: resolution and codecs are read from the video files
   # nginx: one port for the dashboard, /firefox/ and /jdownloader/
-  $STD apt install -y git python3 python3-venv rclone fuse3 libmediainfo0v5 nginx
+  # ffmpeg: audio downloads are converted to MP3
+  $STD apt install -y git python3 python3-venv rclone fuse3 libmediainfo0v5 nginx ffmpeg
   msg_ok "Installed Dependencies"
 
   setup_docker

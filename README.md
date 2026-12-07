@@ -36,8 +36,8 @@ Update: run `update` in the LXC; it updates from the branch the LXC was installe
 ## Dashboard
 
 - **Link grabber:** everything JDownloader grabbed, per package with its links (expand a package to see them). Remove single links or whole packages, or start a package (moves it to the download list and starts downloading). *Start all* and *Delete all* do the same for every package at once. A YouTube link brings every variant JDownloader finds (video, audio, thumbnail, description, subtitles); only one file is downloaded from it, the best video or the best audio. Switch it per video with *Video* / *Audio* on the package; the default is set in *Settings → JDownloader → YouTube downloads* and is what *Start downloads automatically* uses. Paste links (or a whole text with links) to hand them to JDownloader's link crawler. The *Start downloads automatically* switch on top does this on its own for every new package whose links are online.
-- **Downloads:** the download list with progress, start, stop and remove. Expand a package to see its links; disable (JDownloader skips it) or remove single links. The *Organize finished downloads* switch sorts finished packages into the library on their own.
-- **Sort into library:** finished folders show up on their own, no scan needed: the list follows the downloads folder (inotify) and JDownloader's events, and lists every folder in the downloads folder except those JDownloader is still downloading or extracting into. Finished downloads show up right away. A folder that isn't in JDownloader's download list (e.g. copied in from another computer) may still be being written, so it's shown greyed out (*Waiting for the copy to finish*) until nothing in it has changed for 20 seconds. A folder without a video file is marked *No video file* and can only be deleted. Each other folder is detected as **Movie** (title and year), **TV Show** (season/episode in the folder name, or in most of its file names) or **Video** (everything else) and can be corrected before organizing. A folder with several videos can be expanded like a download: every video file has its own settings (season, episode, episode title, title for videos, resolution, codecs) and can be left out; a movie takes only its largest file by default. If a file is left out, the download folder is kept even with *Delete source after copy*. All file and folder names are made safe for SMB, Windows and Plex: umlauts spelled out (Ä → Ae, ß → ss), `Title: Subtitle` as `Title - Subtitle`, `/ \ |` as `-`, `? * < >` removed; dotted names also drop ` - `, commas and quotes. **Scrape metadata** (switch) looks up missing details on TMDB for new folders: German titles (English if TMDB has no German one), the year, and every episode's title; *Look up* does the same for one folder or a single episode, using the card's type, title and year. Values from TMDB are marked *web*; while a lookup runs the folder is marked and nothing is copied (the organizer waits for it). Needs a free TMDB API key (Settings → Metadata). **Renaming instead of copying twice:** what was organized where is remembered in a small database (`/var/lib/download-machine/library.db`). Organizing the same movie, show, episode or video again under another name (a corrected or looked up title, an episode title, a fixed episode number) renames the existing folder and files in the library instead of creating a second copy. A show is found again by its TMDB match, its download folder or the show title in the release name, so the next season's download goes into the existing show folder and keeps the name it has there. Resolution, video and audio codec and channels are read from the video file (MediaInfo), marked *file*; resolutions are the usual sizes (1280×731 is 720p, 1920×800 is 1080p, 720×404 is 480p). The switches *Refresh Plex* (only available while the Plex login in Settings works) and *Delete source after copy* apply to automatic and manual organizing.
+- **Downloads:** the download list with progress, start, stop and remove. Expand a package to see its links; disable (JDownloader skips it) or remove single links. The *Organize finished downloads* switch sorts finished packages into the library on their own. *Encode before organizing* encodes movies and series on your desktop first (see [Encoding on the desktop](#encoding-on-the-desktop)). Downloads without a video (e.g. YouTube audio) are converted to MP3 (Settings → Encoding → Audio).
+- **Sort into library:** finished folders show up on their own, no scan needed: the list follows the downloads folder (inotify) and JDownloader's events, and lists every folder in the downloads folder except those JDownloader is still downloading or extracting into. Finished downloads show up right away. A folder that isn't in JDownloader's download list (e.g. copied in from another computer) may still be being written, so it's shown greyed out (*Waiting for the copy to finish*) until nothing in it has changed for 20 seconds. A folder without a video file is marked *No video file* and can only be deleted. A folder being encoded shows its files with progress (*Sending to the desktop*, *Encoding 43% · 180 fps · 6 min left*, *Sending back*) and *Skip encoding*; movie and TV show cards have an *Encode* button while encoding is switched on. Each other folder is detected as **Movie** (title and year), **TV Show** (season/episode in the folder name, or in most of its file names) or **Video** (everything else) and can be corrected before organizing. A folder with several videos can be expanded like a download: every video file has its own settings (season, episode, episode title, title for videos, resolution, codecs) and can be left out; a movie takes only its largest file by default. If a file is left out, the download folder is kept even with *Delete source after copy*. All file and folder names are made safe for SMB, Windows and Plex: umlauts spelled out (Ä → Ae, ß → ss), `Title: Subtitle` as `Title - Subtitle`, `/ \ |` as `-`, `? * < >` removed; dotted names also drop ` - `, commas and quotes. **Scrape metadata** (switch) looks up missing details on TMDB for new folders: German titles (English if TMDB has no German one), the year, and every episode's title; *Look up* does the same for one folder or a single episode, using the card's type, title and year. Values from TMDB are marked *web*; while a lookup runs the folder is marked and nothing is copied (the organizer waits for it). Needs a free TMDB API key (Settings → Metadata). **Renaming instead of copying twice:** what was organized where is remembered in a small database (`/var/lib/download-machine/library.db`). Organizing the same movie, show, episode or video again under another name (a corrected or looked up title, an episode title, a fixed episode number) renames the existing folder and files in the library instead of creating a second copy. A show is found again by its TMDB match, its download folder or the show title in the release name, so the next season's download goes into the existing show folder and keeps the name it has there. Resolution, video and audio codec and channels are read from the video file (MediaInfo), marked *file*; resolutions are the usual sizes (1280×731 is 720p, 1920×800 is 1080p, 720×404 is 480p). The switches *Refresh Plex* (only available while the Plex login in Settings works) and *Delete source after copy* apply to automatic and manual organizing.
 - **VPN button:** connection state and location; click it to switch country, city or server.
 - **JDownloader / Firefox buttons:** open their web interfaces. With Firefox switched off (Settings) its button is greyed out; clicking it offers to start it again.
 
@@ -84,6 +84,33 @@ The folders are fixed: `/data/downloads` (always local), `/data/movies`, `/data/
 - If a share isn't mounted, its folder stays read-only for the stack, so writes fail instead of filling the LXC's disk.
 - NFS is not supported. For an existing LXC without FUSE: `pct set <CTID> -features nesting=1,keyctl=1,fuse=1` on the host, then restart it.
 
+## Encoding on the desktop
+
+Download Machine's server usually has no graphics card. So movies and series can be encoded to H265 by **DM Encoder**, a small worker on your desktop (Windows or Linux) that uses its graphics card: NVIDIA NVENC, Intel Quick Sync, AMD AMF, VAAPI, or the CPU as a fallback.
+
+1. Settings → Encoding: copy the token.
+2. Download DM Encoder from the [releases](https://github.com/Evilcat182/download-machine/releases?q=encoder&expanded=true) (Windows .zip / Linux .tar.gz, ffmpeg included) and start it. It asks for Download Machine's address and the token, then shows up under *Desktop workers*. More in [encoder/README.md](encoder/README.md).
+3. Dashboard → Downloads: switch on *Encode before organizing*.
+
+**Rules** (Settings → Encoding):
+- **Target height:** movies at most 1080p, series at most 720p by default. Larger videos are scaled down, nothing is scaled up. A file that is already H265 or AV1 and not larger stays as it is. A movie only encodes its main file.
+- **Quality:** constant quality, 26 by default.
+- **Streams:** audio, subtitles and chapters are copied unchanged. The result is an MKV.
+- **Desktop off:** either *Wait for the desktop* (the default; the folder waits in Sort into library) or *Organize without encoding*.
+
+**How it works:**
+- **Connection:** the worker connects to Download Machine, so you don't need to open a port on the desktop. It asks for work with a long poll, and a job starts within a second of a download finishing. Each poll also tells Download Machine that the desktop is online.
+- **Transfer:** the video goes to the desktop over HTTP, and the result comes back in 64 MB parts. Both directions pick up after an interruption.
+- **Progress and pausing:** the worker reports progress every 3 seconds. Each answer can pause the encode (*Pause* in Settings → Encoding) or stop it (*Skip encoding*).
+- **Lost workers:** a job whose worker goes quiet for 90 seconds is given out again.
+- **Checking the result:** it must be H265 and as long as the original. It then replaces the original video, which is deleted.
+  - A broken result or one that isn't smaller keeps the original.
+  - A file that fails 3 times keeps the original too.
+- **After encoding:** the folder is organized (with *Organize finished downloads* on) or waits in Sort into library.
+- **Survives restarts:** jobs are kept in `/var/lib/download-machine/encode.json`.
+
+**Audio downloads** (no video in them, e.g. YouTube audio) are converted to MP3 on Download Machine itself, with ffmpeg: VBR quality 2, about 190 kbit/s, with tags and cover kept. The MP3 stays in the downloads folder.
+
 ## How it fits together
 
 ```
@@ -93,6 +120,7 @@ LXC (Debian 13, unprivileged)
 │     ├── settings.json → generates /var/lib/download-machine/stack/compose.yml, runs docker compose
 │     ├── JDownloader session: subscribes to JDownloader's events (long-poll)
 │     │     → autostart, finished downloads → organizer, dialogs, live dashboard
+│     ├── encode queue: desktop workers poll /api/encode/worker/ for jobs
 │     └── VPN watcher: keeps gluetun on the saved server, refreshes its server list,
 │           starts JDownloader/Firefox if a start gave up while the VPN was connecting
 ├── dm-share@*.service         rclone SMB mounts (optional)
@@ -118,7 +146,9 @@ The app talks to gluetun and JDownloader over ports published on `127.0.0.1` onl
 | `dm/jd/` | `api` JDownloader client, `session` event subscription, `options` JDownloader settings |
 | `dm/auto/` | reactions to JDownloader events: `autostart`, `finished`, `dialogs`, `monitor` and `grabber` (live dashboard lists) |
 | `dm/library/` | `names` (guessit, type), `mediainfo` (details from the file), `metadata` (TMDB lookups), `catalog` (what was organized where), `scanner` (live list), `organizer`, `plex`, `progress` |
+| `dm/encode/` | `jobs` (encode queue, rules, the workers' side), `audio` (MP3) |
 | `dm/vpn/` | `gluetun`, `nordvpn`, `switch`, `watcher` |
+| `encoder/` | DM Encoder, the desktop worker (built for Windows and Linux by `.github/workflows/encoder.yml`) |
 | `dm/web/` | Flask app, routes by topic, templates |
 
 ## Development

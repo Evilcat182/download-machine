@@ -110,3 +110,30 @@ def probe(path: str | Path) -> dict:
             _cache.clear()
         _cache[key] = info
     return dict(info)
+
+
+def video_details(path: str | Path) -> dict:
+    """{width, height, codec (as in probe), duration (seconds), fps} of the first
+    video track, for deciding whether a file needs encoding. Not cached."""
+    if not AVAILABLE:
+        return {}
+    try:
+        tracks = MediaInfo.parse(str(path)).tracks
+    except Exception as exc:
+        log.debug(f"Could not read '{Path(path).name}': {exc}")
+        return {}
+    video = next((t for t in tracks if t.track_type == "Video"), None)
+    general = next((t for t in tracks if t.track_type == "General"), None)
+    if video is None:
+        return {}
+    duration = video.duration or (general.duration if general else None)
+    try:
+        duration = float(duration) / 1000 if duration else None
+    except (TypeError, ValueError):
+        duration = None
+    try:
+        fps = float(video.frame_rate) if video.frame_rate else None
+    except (TypeError, ValueError):
+        fps = None
+    return {"width": video.width, "height": video.height, "codec": _video_codec(video), "duration": duration,
+            "fps": fps}

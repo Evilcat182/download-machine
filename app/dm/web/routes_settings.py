@@ -8,7 +8,8 @@ from dm.settings import SettingsError
 from dm.web.app import app, fail, log
 
 # Turning one of these on catches up with what happened while it was off
-_CATCH_UP = {"linkgrabber": "dm.auto.autostart", "downloads": "dm.auto.finished", "dialogs": "dm.auto.dialogs"}
+_CATCH_UP = {"linkgrabber": "dm.auto.autostart", "downloads": "dm.auto.finished", "dialogs": "dm.auto.dialogs",
+             "encode": "dm.auto.finished"}
 
 
 def _catch_up(name: str):

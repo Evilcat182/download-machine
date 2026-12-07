@@ -1,0 +1,86 @@
+# Builds DM Encoder, Download Machine's desktop worker, for Windows and Linux,
+# each with ffmpeg 8.1 (NVENC, QSV, AMF, VAAPI, x265) next to it.
+# - every push that changes encoder/: downloadable from the run's artifacts
+# - a tag encoder-v1.2.3: also published as a GitHub release
+name: DM Encoder
+
+on:
+  push:
+    paths: ["encoder/**", ".github/workflows/encoder.yml"]
+    tags: ["encoder-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FFMPEG_BASE: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build DM-Encoder.exe
+        shell: pwsh
+        run: |
+          pip install pyinstaller==6.11.1 pystray==0.19.5 pillow==11.0.0
+          pyinstaller --onefile --noconsole --name DM-Encoder encoder/dm_encoder.py
+      - name: Add ffmpeg
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "$env:FFMPEG_BASE/ffmpeg-n8.1-latest-win64-gpl-8.1.zip" -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dist
+          New-Item -ItemType Directory DM-Encoder | Out-Null
+          Copy-Item dist/DM-Encoder.exe DM-Encoder/
+          Copy-Item (Get-ChildItem ffmpeg-dist -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName DM-Encoder/
+          Copy-Item encoder/README.md DM-Encoder/README.md
+          Compress-Archive DM-Encoder/* DM-Encoder-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DM-Encoder-windows
+          path: DM-Encoder-windows.zip
+
+  linux:
+    runs-on: ubuntu-22.04   # older glibc: the binary runs on more distributions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build dm-encoder
+        run: |
+          pip install pyinstaller==6.11.1
+          pyinstaller --onefile --name dm-encoder encoder/dm_encoder.py
+      - name: Add ffmpeg
+        run: |
+          curl -fsSL "$FFMPEG_BASE/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz" -o ffmpeg.tar.xz
+          mkdir ffmpeg-dist && tar -xf ffmpeg.tar.xz -C ffmpeg-dist
+          mkdir dm-encoder
+          cp dist/dm-encoder dm-encoder/
+          cp "$(find ffmpeg-dist -type f -name ffmpeg | head -1)" dm-encoder/
+          cp encoder/README.md dm-encoder/
+          tar -czf dm-encoder-linux-x64.tar.gz dm-encoder
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dm-encoder-linux
+          path: dm-encoder-linux-x64.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/encoder-v')
+    needs: [windows, linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" DM-Encoder-windows.zip dm-encoder-linux-x64.tar.gz \
+            --repo "$GITHUB_REPOSITORY" --title "DM Encoder ${GITHUB_REF_NAME#encoder-v}" \
+            --notes "Desktop worker for Download Machine's encoding. Windows: unzip, start DM-Encoder.exe. Linux: unpack, run ./dm-encoder. See README.md inside."

@@ -7,7 +7,7 @@ import threading
 _lock = threading.Lock()
 _subscribers: set[queue.Queue] = set()
 _last: dict[str, object] = {}  # last value per topic, replayed to new subscribers
-REPLAY = {"downloads", "progress", "stack", "jd", "vpn", "grabber", "toggles", "plex", "library", "metadata"}
+REPLAY = {"downloads", "progress", "stack", "jd", "vpn", "grabber", "toggles", "plex", "library", "metadata", "encode"}
 
 
 def subscribe() -> queue.Queue:

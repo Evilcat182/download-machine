@@ -4,6 +4,7 @@ from pathlib import Path
 
 from flask import jsonify, request
 
+from dm.encode import jobs as encode_jobs
 from dm.library import metadata, organizer, progress, scanner
 from dm.web.app import app, download_child, fail, log
 
@@ -40,6 +41,7 @@ def api_scan_delete():
         return fail("That folder doesn't exist anymore")
     if organizer.busy(target):
         return fail("This folder is being organized right now", 409)
+    encode_jobs.cancel(target, organize=False)
     shutil.rmtree(target)
     log.info(f"Deleted '{target.name}'")
     scanner.throttle.trigger()
@@ -52,6 +54,8 @@ def api_organize():
     target = download_child(data.get("path") or "")
     if target is None:
         return jsonify({"errors": ["Only folders directly in the downloads folder can be organized"]}), 403
+    if encode_jobs.busy(target):
+        return jsonify({"errors": ["This folder is being encoded, skip encoding first"]}), 409
     return jsonify({"errors": organizer.organize(target, data.get("info") or None)})
 
 

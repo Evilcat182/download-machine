@@ -14,6 +14,9 @@ show up right away. A folder that isn't in JDownloader's download list (copied
 in from another computer or the shell) may still be being written: it is
 listed greyed out as "settling" until nothing in it changed for QUIET seconds.
 
+A folder whose files are being encoded (dm.encode.jobs) is listed as
+"encoding": it can't be organized until the encoder is done or skipped.
+
 A folder without a video file is listed as "no_video": it can't be organized,
 only deleted. Each other folder shows what its name says plus what its main
 video file says (resolution, codecs; see dm.library.mediainfo).
@@ -24,6 +27,7 @@ import time
 from pathlib import Path
 
 from dm import bus, settings
+from dm.encode import jobs as encode_jobs
 from dm.jd import api as jd, session
 from dm.jd.api import JdError
 from dm.library import catalog, mediainfo, metadata, names, organizer
@@ -150,6 +154,13 @@ def _settling_item(folder: Path, ready_at: float) -> dict:
             "organizing": False}
 
 
+def _encoding_item(folder: Path) -> dict:
+    """A folder with files being encoded: progress comes with the "encode" event."""
+    st = encode_jobs.folder_status(folder) or {}
+    return {"path": str(folder), "name": folder.name, "type": st.get("type"), "encoding": True,
+            "files": [], "size": None, "organizing": False}
+
+
 _FILE_FIELDS = ("title", "season", "episode", "episode_title", "screen_size", "video_codec",
                 "audio_codec", "audio_channels")
 
@@ -190,6 +201,9 @@ def build() -> list[dict]:
         if not entry.is_dir() or entry in skip:
             continue
         try:
+            if encode_jobs.busy(entry):  # waiting for or being encoded on the desktop worker
+                items.append(_encoding_item(entry))
+                continue
             if entry not in from_jd and not organizer.busy(entry):
                 changed = _last_change(entry)
                 if now - changed < QUIET:  # appeared from elsewhere and still being written
@@ -303,3 +317,4 @@ def setup():
     session.on_connect(throttle.trigger)
     organizer.on_change(throttle.trigger)
     metadata.on_change(throttle.trigger)
+    encode_jobs.on_change(throttle.trigger)

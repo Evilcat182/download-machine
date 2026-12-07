@@ -33,6 +33,7 @@
         <a href="#metadata">Metadata</a>
         <a href="#jdownloader">JDownloader</a>
         <a href="#firefox">Firefox</a>
+        <a href="#encoding">Encoding</a>
         <a href="#movies">Movie naming</a>
         <a href="#series">Series naming</a>
         <a href="#videos">Video naming</a>
@@ -319,6 +320,78 @@
               </div>
               <input class="input mono" id="s-firefox_open_url" data-setting="firefox_open_url" placeholder="https://example.com" autocomplete="off" spellcheck="false">
             </div>
+          </div>
+        </section>
+
+        <!-- Encoding -->
+        <section id="encoding">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Encoding</h2>
+              <p class="section-sub">Movies and series are encoded to H265 on your desktop's graphics card before they are organized. Switch it on in the dashboard (Downloads → Encode before organizing).</p>
+            </div>
+          </div>
+
+          <h3 class="panel-label">Rules</h3>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-encode_movie_height">Movies, at most</label> <button class="help" type="button" data-help="Larger movies are scaled down to this height, nothing is scaled up. A movie that is already H265 or AV1 and not larger stays as it is." aria-label="Help">?</button>
+              </div>
+              <select class="input" id="s-encode_movie_height" data-setting="encode_movie_height"><option value="480">480p</option><option value="576">576p</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">2160p</option></select>
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-encode_series_height">Series, at most</label> <button class="help" type="button" data-help="Larger episodes are scaled down to this height, nothing is scaled up. Episodes that are already H265 or AV1 and not larger stay as they are." aria-label="Help">?</button>
+              </div>
+              <select class="input" id="s-encode_series_height" data-setting="encode_series_height"><option value="480">480p</option><option value="576">576p</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">2160p</option></select>
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-encode_quality">Quality</label> <button class="help" type="button" data-help="Constant quality from 15 to 40: lower is better and larger. 22-24 is very good, 26 good for TV, 28+ visibly softer. Audio, subtitles and chapters are copied as they are." aria-label="Help">?</button>
+              </div>
+              <input class="input mono" id="s-encode_quality" data-setting="encode_quality" inputmode="numeric" placeholder="26" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="s-encode_offline">Desktop off</label> <button class="help" type="button" data-help="What happens to a finished download while no worker is online: wait for the desktop (it shows as waiting in Sort into library, Skip encoding organizes it right away) or organize it without encoding." aria-label="Help">?</button>
+              </div>
+              <select class="input" id="s-encode_offline" data-setting="encode_offline">
+                <option value="wait">Wait for the desktop</option>
+                <option value="skip">Organize without encoding</option>
+              </select>
+            </div>
+          </div>
+
+          <h3 class="panel-label">Desktop workers</h3>
+          <div class="panel">
+            <div id="workers-list" class="accounts-list"><div class="accounts-empty">Loading…</div></div>
+            <div class="row">
+              <div>
+                <label class="row-key" for="encode-token">Token</label> <button class="help" type="button" data-help="The worker logs in with it. A new token logs out every worker until it gets the new one (dm-encoder --setup)." aria-label="Help">?</button>
+              </div>
+              <div class="secret-field">
+                <input class="input mono" id="encode-token" type="password" readonly autocomplete="off" spellcheck="false">
+                <button class="btn btn-quiet btn-sm" type="button" onclick="toggleSecret('encode-token', this)">Show</button>
+                <button class="btn btn-quiet btn-sm" type="button" onclick="copyToken(this)">Copy</button>
+                <button class="btn btn-quiet btn-sm" type="button" onclick="newToken(this)">New</button>
+              </div>
+            </div>
+            <div class="row">
+              <div><div class="row-key">Set up a worker</div></div>
+              <div class="encode-setup">
+                Download DM Encoder for <a href="https://github.com/Evilcat182/download-machine/releases?q=encoder&amp;expanded=true" target="_blank" rel="noopener">Windows or Linux</a> and start it on the desktop. It asks for this address (<span class="mono" id="encode-address"></span>) and the token, then shows up here. NVIDIA, Intel and AMD graphics cards are used when there is one.
+              </div>
+            </div>
+          </div>
+
+          <h3 class="panel-label">Audio</h3>
+          <div class="panel">
+            <label class="toggle-row">
+              <span><span class="toggle-name">Convert audio downloads to MP3</span> <button class="help" type="button" data-help="Downloads without a video (e.g. YouTube audio) are converted to MP3 on Download Machine itself (VBR, about 190 kbit/s, tags and cover kept). The original file is removed." aria-label="Help">?</button></span>
+              <span class="switch"><input type="checkbox" id="s-audio_mp3" data-setting="audio_mp3"><span class="slider"></span></span>
+            </label>
+            <div class="account-msg err" id="ffmpeg-msg" hidden>ffmpeg is not installed on Download Machine: run the update script (it installs it).</div>
           </div>
         </section>
 
@@ -1370,6 +1443,68 @@
     fetch('/api/metadata').then(r => r.json()).then(renderMetadata).catch(() => {});
     if (window.dmEvents) dmEvents.on('metadata', renderMetadata);
     if (window.dmEvents) dmEvents.on('plex', renderPlex);
+
+
+    // ── Encoding: desktop workers and token ──────────────────────────────────
+    function ago(t) {
+      const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+      return s < 90 ? `${s}s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
+    }
+    function renderEncode(d) {
+      if (!d || !d.workers) return;
+      document.getElementById('ffmpeg-msg').hidden = d.ffmpeg !== false;
+      const list = document.getElementById('workers-list');
+      if (!d.workers.length) {
+        list.innerHTML = '<div class="accounts-empty">No worker has connected yet.</div>';
+        return;
+      }
+      list.innerHTML = d.workers.map(w => {
+        const state = !w.online ? `<span class="account-status off">Offline · last seen ${ago(w.seen)}</span>`
+          : w.held || w.paused ? `<span class="account-status wait">Paused${w.paused ? ' on the desktop' : ''}${w.job ? ' · ' + escAttr(w.job) : ''}</span>`
+          : w.job ? `<span class="account-status ok">Encoding ${escAttr(w.job)}</span>`
+          : '<span class="account-status ok">Online, waiting for work</span>';
+        const btn = w.online
+          ? `<button class="btn btn-quiet btn-sm" type="button" onclick="holdWorker('${escAttr(w.name)}', ${!w.held}, this)">${w.held ? 'Resume' : 'Pause'}</button>`
+          : `<button class="btn btn-danger btn-sm" type="button" onclick="forgetWorker('${escAttr(w.name)}', this)">Remove</button>`;
+        return `<div class="account-row">
+          <div class="account-main"><span class="account-hoster"><span class="vpn-dot ${w.online ? (w.held || w.paused ? 'other' : 'running') : 'stopped'}"></span> ${escAttr(w.name)}</span>
+            <span class="account-user">${escAttr([w.gpu, w.encoder, w.version && 'v' + w.version].filter(Boolean).join(' · '))}</span></div>
+          ${state}
+          <div class="account-actions">${btn}</div>
+        </div>`;
+      }).join('');
+    }
+    function holdWorker(name, held, btn) {
+      btn.disabled = true;
+      fetch(`/api/encode/workers/${encodeURIComponent(name)}/hold`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ held }) })
+        .then(r => r.json()).then(d => { if (d.ok === false) throw new Error(d.error); })
+        .catch(e => showToast(e.message || 'Not changed', 'err')).finally(() => { btn.disabled = false; });
+    }
+    function forgetWorker(name, btn) {
+      btn.disabled = true;
+      fetch(`/api/encode/workers/${encodeURIComponent(name)}`, { method: 'DELETE' })
+        .then(r => r.json()).then(d => { if (d.ok === false) throw new Error(d.error); return fetch('/api/encode'); })
+        .then(r => r.json()).then(renderEncode)
+        .catch(e => { showToast(e.message || 'Not removed', 'err'); btn.disabled = false; });
+    }
+    function copyToken(btn) {
+      const val = document.getElementById('encode-token').value;
+      (navigator.clipboard ? navigator.clipboard.writeText(val) : Promise.reject())
+        .then(() => showToast('Token copied'))
+        .catch(() => { const i = document.getElementById('encode-token'); i.type = 'text'; i.select(); showToast('Press Ctrl+C to copy'); });
+    }
+    function newToken(btn) {
+      if (!confirm('Make a new token? Every worker has to be set up with the new one.')) return;
+      btn.disabled = true;
+      fetch('/api/encode/token', { method: 'POST' }).then(r => r.json())
+        .then(d => { document.getElementById('encode-token').value = d.token; showToast('New token made'); })
+        .catch(() => showToast('No new token', 'err')).finally(() => { btn.disabled = false; });
+    }
+    document.getElementById('encode-address').textContent = location.origin;
+    fetch('/api/encode/token').then(r => r.json()).then(d => { document.getElementById('encode-token').value = d.token; }).catch(() => {});
+    fetch('/api/encode').then(r => r.json()).then(renderEncode).catch(() => {});
+    if (window.dmEvents) dmEvents.on('encode', renderEncode);
+    setInterval(() => fetch('/api/encode').then(r => r.json()).then(renderEncode).catch(() => {}), 30000);  // "last seen"
 
     loadSettings();
     loadJdOptions();

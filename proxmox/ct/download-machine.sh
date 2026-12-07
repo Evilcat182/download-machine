@@ -78,7 +78,7 @@ update_deb_based() {
   [[ -z "$BRANCH" || "$BRANCH" == "HEAD" ]] && BRANCH=main
   $STD git fetch origin "$BRANCH"
   $STD git reset --hard "origin/$BRANCH"
-  $STD apt install -y libmediainfo0v5 nginx   # added in later versions
+  $STD apt install -y libmediainfo0v5 nginx ffmpeg   # added in later versions
   $STD /opt/download-machine/venv/bin/pip install -q -r app/requirements.txt
   install -m 644 systemd/download-machine.service systemd/dm-share@.service /etc/systemd/system/
   systemctl daemon-reload

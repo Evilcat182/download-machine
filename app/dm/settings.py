@@ -59,6 +59,8 @@ _DEFAULT_EXCLUDES = [
         ("*-sample.*", False), ("sample.*", False), ("proof", True), ("sample", True)]
 ]
 
+HEIGHTS = ["480", "576", "720", "1080", "1440", "2160"]  # largest video height after encoding
+
 # key: (default, type, apply, extra)
 _SCHEMA: dict[str, tuple] = {
     # Automation toggles
@@ -68,6 +70,7 @@ _SCHEMA: dict[str, tuple] = {
     "delete_source": (False, bool, "live", {"toggle": True}),
     "dialogs":       (True,  bool, "live", {"toggle": True}),
     "scrape":        (False, bool, "live", {"toggle": True}),
+    "encode":        (False, bool, "live", {"toggle": True}),
     # What a YouTube link downloads unless chosen otherwise on the dashboard
     "youtube_mode":  ("video", str, "live", {"choices": ["video", "audio"]}),
     # VPN account (gluetun)
@@ -113,12 +116,19 @@ _SCHEMA: dict[str, tuple] = {
     "organizer_excludes":      (_DEFAULT_EXCLUDES, list, "live", {}),
     "video_extensions":        ([".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv"], list, "live", {}),
     "media_confidence_fields": (["screen_size", "source", "video_codec", "audio_codec"], list, "live", {}),
+    # Encoding on a desktop worker (dm.encode) and audio downloads to MP3
+    "encode_movie_height":  ("1080", str, "live", {"choices": HEIGHTS}),
+    "encode_series_height": ("720", str, "live", {"choices": HEIGHTS}),
+    "encode_quality":       (26, int, "live", {"range": (15, 40)}),
+    "encode_offline":       ("wait", str, "live", {"choices": ["wait", "skip"]}),
+    "audio_mp3":            (True, bool, "live", {}),
     # Advanced
     "debug":           (False, bool, "live", {}),
     "container_debug": (False, bool, "stack", {}),
     "timezone":        ("Europe/Berlin", str, "stack", {}),
     # Internal
     "gluetun_api_key": ("", str, "internal", {}),
+    "encode_token":    ("", str, "internal", {}),   # the desktop workers log in with it
 }
 
 
@@ -172,6 +182,8 @@ def _check(key: str, value) -> None:
             raise ValueError("use a port between 1 and 65535")
         if value in RESERVED_PORTS:
             raise ValueError(f"port {value} is used by Download Machine itself")
+    if extra.get("range") and not extra["range"][0] <= value <= extra["range"][1]:
+        raise ValueError(f"use a number from {extra['range'][0]} to {extra['range'][1]}")
     if extra.get("path") and not value.startswith("/"):
         raise ValueError("use an absolute path, starting with /")
     if extra.get("share") and value and not _SHARE_RE.match(value):
@@ -218,6 +230,9 @@ def _load():
     if not _store["gluetun_api_key"]:
         _store["gluetun_api_key"] = secrets.token_hex(16)
         first_start = True
+    if not _store["encode_token"]:
+        _store["encode_token"] = new_token()
+        first_start = True
     for key, ev in _toggles.items():
         ev.set() if _store[key] else ev.clear()
     set_debug(bool(_store["debug"]))
@@ -225,6 +240,10 @@ def _load():
     # module too, a write here could overwrite a change the app just saved.
     if first_start:
         _save()
+
+
+def new_token() -> str:
+    return secrets.token_urlsafe(24)
 
 
 _load()

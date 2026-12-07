@@ -10,6 +10,7 @@
 import os
 
 from dm import bus, containerlogs, log as logbuf, stack
+from dm.encode import jobs as encode_jobs
 from dm.auto import autostart, dialogs, finished, grabber, monitor
 from dm.jd import options as jd_options, session
 from dm.library import metadata, plex, scanner
@@ -31,7 +32,7 @@ def boot():
 def main():
     log.info("Download Machine starting")
     logbuf.add_listener(lambda entry: bus.publish("log", entry))
-    for part in (jd_options, autostart, finished, dialogs, monitor, grabber, scanner):
+    for part in (jd_options, autostart, finished, dialogs, monitor, grabber, scanner, encode_jobs):
         part.setup()
 
     start_thread(boot, "boot")
@@ -49,7 +50,8 @@ def main():
     port = int(os.getenv("DM_PORT", "8080"))
     log.info(f"Web UI on {host}:{port}")
     # Every open dashboard holds one thread for its live event stream
-    serve(app, host=host, port=port, threads=24, channel_timeout=300)
+    # Each connected encode worker holds one more (its long poll)
+    serve(app, host=host, port=port, threads=32, channel_timeout=300)
 
 
 if __name__ == "__main__":
