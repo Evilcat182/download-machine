@@ -6,6 +6,8 @@ name: DM Encoder
 
 on:
   push:
+    # with only tags listed, branch pushes would not run it at all
+    branches: ["**"]
     paths: ["encoder/**", ".github/workflows/encoder.yml"]
     tags: ["encoder-v*"]
   workflow_dispatch:
