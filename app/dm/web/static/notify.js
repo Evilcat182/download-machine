@@ -31,7 +31,7 @@
 
   let shared = null;
   if ('SharedWorker' in window) {
-    try { shared = new SharedWorker('/static/events-worker.js?v=5', { name: 'dm-events' }); } catch (e) { shared = null; }
+    try { shared = new SharedWorker('/static/events-worker.js?v=6', { name: 'dm-events' }); } catch (e) { shared = null; }
   }
   if (shared) {
     const port = shared.port;

@@ -1,8 +1,8 @@
 // One /api/events stream for all Download Machine tabs of this browser (see
 // the live connection in notify.js). Every tab connects a port; new tabs get
 // the last state right away, the stream closes when the last tab is gone.
-const TOPICS = ['hello', 'log', 'notify', 'downloads', 'progress', 'stack', 'jd', 'vpn', 'grabber', 'toggles', 'plex', 'library', 'metadata', 'notifications'];
-const REPLAY = new Set(['downloads', 'progress', 'stack', 'jd', 'vpn', 'grabber', 'toggles', 'plex', 'library', 'metadata', 'notifications']);
+const TOPICS = ['hello', 'log', 'notify', 'downloads', 'progress', 'stack', 'jd', 'vpn', 'grabber', 'toggles', 'plex', 'library', 'metadata', 'encode', 'notifications'];
+const REPLAY = new Set(['downloads', 'progress', 'stack', 'jd', 'vpn', 'grabber', 'toggles', 'plex', 'library', 'metadata', 'encode', 'notifications']);
 const ports = new Set();
 let last = {};
 let es = null;
