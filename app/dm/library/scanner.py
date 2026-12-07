@@ -219,7 +219,8 @@ def build() -> list[dict]:
     metadata.forget_missing({i["path"] for i in items})
     if settings.toggle("scrape").is_set() and metadata.ready():  # look new folders up on their own
         for item in items:
-            if item["type"] in ("movie", "episode") and item["scraped_at"] is None and not item["scraping"]:
+            if item["type"] in ("movie", "episode") and not item.get("encoding") and item.get("scraped_at") is None \
+                    and not item.get("scraping"):
                 metadata.lookup(item["path"])
     return items
 
