@@ -404,6 +404,7 @@ class Worker:
             self._encode(job, src, dst)
             src.unlink(missing_ok=True)
             self._upload(jid, dst)
+            self._job = {"stage": "check", "percent": 100}  # no more reports: the job ends with this answer
             result = self.client.json("POST", f"/api/encode/worker/jobs/{jid}/done", {"size": dst.stat().st_size},
                                       timeout=300)
             if result.get("kept"):
@@ -411,7 +412,7 @@ class Worker:
             else:
                 log.info(f"{name}: done, {result.get('saved', 0) / 1e9:.2f} GB smaller")
         except Cancelled:
-            log.info(f"{name}: stopped by Download Machine")
+            log.info(f"{name}: stopped" + (", quitting" if self.stop.is_set() else " by Download Machine"))
         except ApiError as exc:
             if exc.status == 409:
                 log.info(f"{name}: no longer this worker's job")
@@ -442,6 +443,8 @@ class Worker:
             job = self._job
             if job is None:
                 return
+            if job["stage"] == "check":
+                continue
             try:
                 resp = self.client.json("POST", f"/api/encode/worker/jobs/{jid}/progress",
                                         {**self.info(), **job, "paused": self.paused}, timeout=15)
