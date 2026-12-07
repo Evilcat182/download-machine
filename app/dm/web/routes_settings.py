@@ -35,6 +35,9 @@ def api_toggle(name: str):
     settings.patch({name: enabled})
     log.info(f"{name} {'enabled' if enabled else 'disabled'}")
     _catch_up(name)
+    if name == "encode":
+        from dm.encode import jobs
+        jobs.toggled()
     bus.publish("toggles", settings.toggles())
     return jsonify(settings.toggles())
 

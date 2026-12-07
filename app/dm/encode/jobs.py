@@ -329,6 +329,11 @@ def poll(info: dict, wait: float = POLL_WAIT) -> dict | None:
             if settings.toggle("encode").is_set() and not w.get("held") and not w.get("paused"):
                 queued = sorted((j for j in _state["jobs"].values() if j["state"] == "queued"),
                                 key=lambda j: (j["added"], j["name"]))
+                gone = {j["folder"] for j in queued if not (Path(j["folder"]) / j["rel"]).is_file()}
+                for folder in gone:  # deleted or moved meanwhile, e.g. in the shell
+                    log.info(f"'{Path(folder).name}' is gone, nothing to encode there anymore")
+                    cancel(folder, organize=False)
+                queued = [j for j in queued if j["folder"] not in gone]
                 if queued:
                     job = queued[0]
                     job.update(state="running", stage="download", worker=w["name"], updated=time.time())
@@ -537,6 +542,13 @@ def status() -> dict:
                          for j in jobs],
             }
         return {"enabled": settings.toggle("encode").is_set(), "folders": folders, "workers": workers()}
+
+
+def toggled():
+    """"Encode before organizing" was switched: wake the waiting workers, update the cards."""
+    with _lock:
+        _work.notify_all()
+    publish.trigger()
 
 
 def _publish():
