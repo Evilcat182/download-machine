@@ -653,11 +653,6 @@
     let encodeState = { folders: {}, workers: [] };
     const STAGE = { download: 'Sending to the desktop', encode: 'Encoding', upload: 'Sending back', check: 'Checking' };
 
-    function fmtEta(s) {
-      if (s == null) return '';
-      return s < 60 ? `${s}s left` : s < 3600 ? `${Math.round(s / 60)} min left` : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min left`;
-    }
-
     function renderEncode(d) {
       encodeState = d || { folders: {}, workers: [] };
       for (const card of sortCards.values()) if (card.item.encoding) syncEncodeCard(card);
@@ -688,7 +683,7 @@
         const target = j.max_height ? `${j.height}p → ${j.max_height}p` : `${j.codec || '?'} → H265`;
         const pct = j.state === 'running' ? Math.round(j.percent || 0) : 0;
         const bits = j.state === 'running'
-          ? [STAGE[j.stage], pct + '%', j.stage === 'encode' && j.fps ? `${Math.round(j.fps)} fps` : '', j.stage === 'encode' ? fmtEta(j.eta) : ''].filter(Boolean).join(' · ')
+          ? [STAGE[j.stage], pct + '%', j.stage === 'encode' && j.fps ? `${Math.round(j.fps)} fps` : '', j.stage === 'encode' && j.eta ? fmtEta(j.eta) + ' left' : ''].filter(Boolean).join(' · ')
           : j.error ? 'Waiting, last try failed' : 'Waiting';
         return `<div class="encode-file" title="${escHtml(j.error || '')}">
           <div class="encode-file-top"><span class="encode-file-name">${escHtml(j.name)}</span><span class="encode-file-state">${escHtml(target)} · ${escHtml(fmtSize(j.size))}</span></div>

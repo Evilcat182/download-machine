@@ -1017,7 +1017,7 @@ body:not([data-toggles]) .auto-switch .switch { opacity: .3; }
 .encode-setup { font-size: 14px; line-height: 1.5; color: var(--text-2); }
 .encode-setup a { color: var(--signal-tx); font-weight: 600; }
 .scan-item.encoding .scan-item-note { color: var(--text-2); }
-.encode-files { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
+.encode-files { display: flex; flex-direction: column; gap: 10px; margin: 4px 16px 14px; }
 .encode-file { display: flex; flex-direction: column; gap: 6px; }
 .encode-file-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
 .encode-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
